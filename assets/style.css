@@ -1,0 +1,236 @@
+/* The Player Library (tools/library.mjs). One stylesheet for every page.
+   THE HOUSE LOOK, copied from the catalogues already made for this game (his words 2026-11-23: "it should look more like the other
+   catagloues we made.. no tabs in this one is bad"): tools/companion-page.html (the header with her picture, the row of tabs under
+   it, the big gold figures with a label below, the palette) and reference/star-wars/people and ships (the grid of picture cards, the
+   Grid / Table switch, the search box and filter pills in a bar). Two rows of tabs: the areas, then the pages of the area. */
+:root{--bg:#101215;--panel:#181b20;--card:#1f232a;--line:#323843;--text:#e9e6df;--dim:#9aa0a8;--faint:#6f7680;--accent:#e0b64f;--good:#6cc08b;--bad:#e06a5f;--mid:#c9b26a;--warn:#e8a06a;--link:#9cc0f5;--hers:#e0b64f;--sworn:#b08ad6;--cy:#6ac3d6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+body{overflow-wrap:anywhere}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.dim{color:var(--dim)}p.warn{color:var(--text);border-left:3px solid var(--warn);padding-left:10px}.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+/* the header: her picture, the game, where the record stands; the search; her purse */
+header.top{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.hrow{display:flex;gap:14px;align-items:center;padding:10px 16px;max-width:1280px;margin:0 auto}
+.hrow img.me{width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top;border:1px solid var(--line)}
+.hrow .who{flex:1;min-width:0}
+.hrow h1{margin:0;font-size:18px;font-weight:600}
+.hrow .sub{color:var(--dim);font-size:13px;display:block}
+.figs{display:flex;gap:22px}
+.fig b{display:block;font-size:19px;color:var(--accent);line-height:1.15;font-weight:600}
+.fig>span{color:var(--dim);font-size:12px}
+.search{position:relative;flex:0 1 300px}
+#q{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:8px 10px;font:inherit;outline:none}
+#q:focus{border-color:var(--accent)}
+#qr{position:absolute;top:42px;right:0;width:min(560px,92vw);max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+#qr a{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;color:var(--text);border-bottom:1px solid var(--line)}
+#qr a:hover,#qr a.sel{background:var(--card);text-decoration:none}
+#qr a span{color:var(--dim);font-size:12px;white-space:nowrap}
+#qr .none{padding:10px 12px;color:var(--dim)}
+/* the tabs: the areas, then the pages of the area */
+/* #4350 (his words 2026-12-07: "i dont see the chronicale"): both rows WRAP, so on a narrow window no tab sits off the edge unseen */
+nav.tabs,nav.subs{display:flex;flex-wrap:wrap;gap:2px;padding:0 10px;max-width:1280px;margin:0 auto}
+nav.tabs a{border-bottom:2px solid transparent;color:var(--dim);padding:9px 12px;white-space:nowrap;font-size:15px}
+nav.tabs a:hover{color:var(--text);text-decoration:none}
+nav.tabs a.on{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs a em,nav.subs a em{font-style:normal;font-size:13px;opacity:.8;margin-left:4px}
+.subwrap{background:var(--bg);border-top:1px solid var(--line)}
+nav.subs{padding:8px 14px;gap:8px}
+nav.subs a{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--dim);padding:4px 13px;white-space:nowrap;font-size:14px}
+nav.subs a:hover{color:var(--text);text-decoration:none;border-color:var(--dim)}
+nav.subs a.on{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:600}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 70px}
+.crumbs{font-size:13px;color:var(--dim);margin-bottom:6px}.crumbs i{margin:0 7px;color:var(--faint);font-style:normal}
+h1.pt{font-size:24px;font-weight:600;margin:2px 0 6px}
+.lead{color:var(--dim);max-width:900px;margin:0 0 14px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:24px 0 10px;font-weight:600}
+h2 .count{font-weight:400;letter-spacing:0;margin-left:6px}
+h3{font-size:16px;font-weight:600;margin:16px 0 8px}
+p{margin:8px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+section.blk{margin:0 0 6px}
+.note{color:var(--dim);font-size:13.5px;margin:0 0 10px;max-width:980px}
+.count{color:var(--dim);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 28px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:0 18px}
+.empty{color:var(--dim);font-style:italic;margin:4px 0}
+/* the big figures: a gold number, its label under it */
+.tiles{display:flex;flex-wrap:wrap;gap:16px 34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:0 0 4px}
+.tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;color:var(--text);min-width:92px;max-width:300px}
+a.tile:hover{text-decoration:none}a.tile:hover .tv{text-decoration:underline}
+.tv{font-size:24px;font-weight:700;color:var(--accent);line-height:1.2;order:3}
+.tl{font-size:14px;color:var(--text);order:2}
+.ts{font-size:12.5px;color:var(--dim);order:1}
+.tile.up .tv{color:var(--good)}.tile.down .tv{color:var(--bad)}
+.tile.big .tv{font-size:32px}
+/* tags */
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim);margin:2px 4px 0 0;white-space:nowrap}
+.chip.gold{color:var(--accent);border-color:var(--accent)}.chip.cy{color:var(--cy);border-color:var(--cy)}
+.chip.good{color:var(--good);border-color:var(--good)}.chip.warn{color:var(--warn);border-color:var(--warn)}.chip.bad{color:var(--bad);border-color:var(--bad)}
+.st3,.st2{color:var(--good);border-color:var(--good)}.st1{color:var(--mid);border-color:var(--mid)}.st0{color:var(--dim)}
+.st-1{color:var(--warn);border-color:var(--warn)}.st-2,.st-3{color:var(--bad);border-color:var(--bad)}
+/* bars */
+.bar{display:inline-block;position:relative;width:110px;height:9px;background:#0b0c0e;border:1px solid var(--line);border-radius:5px;vertical-align:middle;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:4px}
+.bar.cy i{background:var(--cy)}.bar.good i{background:var(--good)}.bar.warn i{background:var(--warn)}.bar.bad i{background:var(--bad)}
+.bar.wide{width:100%;height:12px}
+.stack{display:flex;width:100%;height:14px;background:#0b0c0e;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.stack i{display:block;height:100%;background:#4d5562}
+.stack i.hers{background:var(--hers)}.stack i.sworn{background:var(--sworn)}.stack i.open{background:#2a2f38}.stack i.cy{background:var(--cy)}.stack i.good{background:var(--good)}.stack i.bad{background:var(--bad)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin:0 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:#4d5562}
+.legend i.hers{background:var(--hers)}.legend i.sworn{background:var(--sworn)}.legend i.open{background:#2a2f38}.legend i.cy{background:var(--cy)}.legend i.good{background:var(--good)}
+.meter{display:grid;grid-template-columns:160px 1fr 110px;gap:12px;align-items:center;margin:8px 0}
+.meter .mv{text-align:right;color:var(--dim);font-size:13.5px}
+/* the bar over a list: the search box, the count, Grid / Table, the filter pills */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.filter{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:8px 10px;font:inherit;min-width:240px;outline:none}
+.filter:focus{border-color:var(--accent)}
+.shown{color:var(--dim);font-size:13px}
+.vsw{display:flex;gap:4px;align-items:center;color:var(--dim);font-size:13px}
+.vsw button,.chips button{background:var(--card);border:1px solid var(--line);color:var(--dim);border-radius:14px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+.vsw button{border-radius:6px}
+.vsw button.on{background:var(--accent);border-color:var(--accent);color:#1a1405;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chl{color:var(--dim);font-size:13px;margin-right:2px}
+.chips button em{font-style:normal;opacity:.7;margin-left:3px}
+.chips button.on{border-color:var(--accent);color:var(--accent)}
+.views[data-view="grid"] .vtable,.views[data-view="table"] .vgrid{display:none}
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tbl{border-collapse:collapse;width:100%;font-size:14.5px}
+.tbl th{text-align:left;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none;background:var(--panel)}
+.tbl th[data-sort]{cursor:pointer}.tbl th[data-sort]:hover{color:var(--text)}
+.tbl th.asc::after{content:" \25B2";color:var(--accent)}.tbl th.desc::after{content:" \25BC";color:var(--accent)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tbody tr:hover td{background:var(--card)}
+.tbl tbody tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tfoot td{font-weight:600;padding:9px 12px;border-top:1px solid var(--line);color:var(--accent)}
+.tbl td.nm{font-weight:600;min-width:170px}.tbl td.nm a{color:var(--text)}.tbl td.nm a:hover{color:var(--accent)}
+.tbl td.long{min-width:220px;color:#cfccc5}.tbl td.nw{white-space:nowrap}
+.sub,.tbl td small{display:block;color:var(--dim);font-size:12.5px;font-weight:400}
+tr.gone td{opacity:.55}
+.av{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;vertical-align:middle;margin-right:9px;border:1px solid var(--line);background:var(--card);flex:none;display:inline-block}
+.nmw{display:flex;align-items:center}
+/* picture cards (people, ships, everything she knows) */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;color:var(--text)}
+.pc:hover{border-color:var(--accent);text-decoration:none}
+.pc .pic{height:190px;background:#0b0b0d;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pc .pic img{width:100%;height:190px;object-fit:cover;object-position:top}
+.pc .nopic{color:#5d636c;font-size:34px;font-weight:700;letter-spacing:1px}
+.pc .body{padding:8px 10px 10px}
+.pc .nm{font-weight:600;line-height:1.3}
+.pc .meta{color:var(--dim);font-size:13px;line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc.nopicc .pic{display:none}
+.pc[hidden]{display:none}
+/* plain cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--text);display:block;min-width:0}
+a.card:hover{border-color:var(--accent);text-decoration:none}
+.card h3{margin:0 0 3px;font-size:16px;color:var(--accent)}
+.card .cs{color:var(--dim);font-size:13.5px}
+.card.vac{border-color:var(--bad)}
+.pcard{display:flex;gap:12px;align-items:flex-start}
+.pcard img{width:64px;height:64px;border-radius:6px;object-fit:cover;object-position:top;flex:none;background:#000}
+.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.kind{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--text)}
+.kind:hover{border-color:var(--accent);text-decoration:none}
+.kind b{display:block;color:var(--accent);font-size:17px;font-weight:600}.kind em{font-style:normal;color:var(--dim);font-size:14px}
+/* dated lines */
+.news{list-style:none;margin:0;padding:0}
+.news li{border-left:3px solid var(--line);padding:4px 12px;margin:0 0 12px}
+.news time{display:block;color:var(--accent);font-size:13px}
+ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:8px 0;border-bottom:1px solid var(--line)}ul.plain li:last-child{border-bottom:0}
+/* key facts */
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}
+.kv dt{color:var(--dim)}.kv dd{margin:0}
+/* a record's page: the words, and a box of key facts beside them */
+.entity{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.infobox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;position:sticky;top:120px}
+.infobox img.portrait{width:100%;border-radius:8px;margin-bottom:12px;border:1px solid var(--line)}
+.infobox h3{margin:0 0 6px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.infobox .kv{grid-template-columns:1fr;gap:1px}.infobox .kv dt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-top:9px}
+.summary{font-size:16.5px;line-height:1.6;max-width:860px;margin:4px 0 6px}
+.rel a{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 10px;margin:3px 4px 3px 0;font-size:13.5px;color:var(--text)}
+.rel a:hover{border-color:var(--accent);text-decoration:none}
+.rel .rk{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
+/* a character sheet */
+.sheethead{display:flex;gap:18px;align-items:center;margin-bottom:10px}
+.sheethead img{width:120px;height:120px;border-radius:8px;object-fit:cover;object-position:top;border:1px solid var(--line)}
+.sheethead .cl{color:var(--accent);font-size:17px;font-weight:600}
+.abil{display:grid;grid-template-columns:repeat(6,minmax(80px,1fr));gap:10px;margin:12px 0;max-width:700px}
+.ab{background:var(--card);border:1px solid var(--line);border-radius:8px;text-align:center;padding:8px 4px}
+.ab .an{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.ab .am{font-size:26px;font-weight:700;line-height:1.15;color:var(--accent)}
+.ab .as{display:inline-block;color:var(--dim);font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:0 9px}
+.combat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.cb{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.cb .cn{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.cb .cv{font-size:21px;font-weight:700;color:var(--accent)}.cb .cv .dim{font-weight:400}.cb .cx{color:var(--dim);font-size:12.5px}
+.skills{columns:3 220px;column-gap:28px}
+.skills div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;break-inside:avoid}
+.skills b{color:var(--accent);font-variant-numeric:tabular-nums}
+/* an entry that opens (a feat, a rule, a house rule) */
+details.entry{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0}
+details.entry>summary{cursor:pointer;padding:10px 12px;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+details.entry>summary::-webkit-details-marker{display:none}
+details.entry>summary::before{content:"+";color:var(--accent);font-weight:700;width:10px}
+details.entry[open]>summary::before{content:"-"}
+details.entry>summary b{font-size:15.5px}
+details.entry>summary .gist{color:var(--dim);font-size:13.5px;flex:1 1 300px}
+details.entry>.eb{padding:2px 14px 12px 32px;border-top:1px solid var(--line)}
+details.entry[hidden]{display:none}
+.nest{margin:4px 0;padding-left:18px}.nest li{margin:2px 0}.nest .k{color:var(--dim)}
+.prose{max-width:900px;font-size:16px;line-height:1.65}
+.prose h2,.prose h3,.prose h4{color:var(--text);text-transform:none;letter-spacing:0;font-size:17px;margin:20px 0 6px}
+.prose img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.prose blockquote{border-left:3px solid var(--accent);margin:10px 0;padding:2px 14px;color:#cfccc5;background:var(--card)}
+code{background:#0b0c0e;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:13px}
+pre{background:#0b0c0e;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto}pre code{border:0;padding:0}
+.bookpage{white-space:pre-wrap;font-size:15px;line-height:1.6;max-width:900px}
+.mapimg{width:100%;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.gallery img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:22px 0}
+.games .card{padding:20px}.games .card h3{font-size:20px}
+footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--faint);font-size:12.5px}
+@media (max-width:900px){.entity{grid-template-columns:1fr}.infobox{position:static}.figs{display:none}.abil{grid-template-columns:repeat(3,1fr)}.meter{grid-template-columns:110px 1fr 84px}}
+@media (max-width:600px){main{padding:12px}.hrow{flex-wrap:wrap}.search{flex:1 1 100%}.filter{min-width:0;width:100%}.tv{font-size:20px}.tiles{gap:12px 22px}.pgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pc .pic,.pc .pic img{height:150px}.skills{columns:1}}
+@media print{header.top{position:static}}
+/* row LIBRARY-FLEETS: her ships' tags on the map, the squares short of cover */
+.mapov{position:relative;line-height:0}.mapov .mapimg{display:block}
+.mapov .pin{position:absolute;transform:translate(-50%,-50%);background:var(--cy);color:#071014;font:700 12px/1.6 system-ui,sans-serif;border-radius:10px;padding:0 7px;border:1px solid #071014;box-shadow:0 0 0 2px rgba(106,195,214,.35);text-decoration:none;z-index:2}
+.mapov .pin:hover{background:#fff}
+.mapov .pin.transit{background:rgba(7,16,20,.78);color:var(--cy);border:2px dashed var(--cy);transform:translate(-50%,35%);box-shadow:none}
+.legend i.transit{background:transparent;border:2px dashed var(--cy)}
+.mapov .thinsq{position:absolute;border:3px solid #ff5a4a;background:repeating-linear-gradient(45deg,rgba(255,90,74,.42) 0 3px,transparent 3px 9px);pointer-events:none;z-index:1;box-sizing:border-box}
+.legend i.bad{background:repeating-linear-gradient(45deg,#ff5a4a 0 3px,transparent 3px 6px);border:1px solid #ff5a4a}.legend i.gold{background:var(--accent)}
+.note.bad{color:var(--bad)}
+/* LABELS ARE NOT WARNINGS (plans/LIBRARY-FLAGS-TRIAGE-2026-12-07.md section C; his words 2026-12-07: "the library tool we have still has a lot of
+   flags all ov3r it"). Red (.bad) and amber (.warn) mean ONLY a fault on the record or a situation she must act on (the triage's A and B,
+   listed on oog/faults.html). A label (derived, house rule, secret, behind the screen), a state (gone, ended, in transit, she does not know it,
+   grade D), the Force's dark side and the out-of-game mark each have their own look here, in no warning colour. */
+:root{--oog:#7f9cd8;--dark:#a98bdc;--spend:#a3876a}
+p.banner{color:var(--text);padding:6px 12px;border-radius:6px;margin:4px 0}
+p.banner.oog{border:1px dashed var(--oog);border-left:4px solid var(--oog);background:rgba(127,156,216,.09)}
+p.banner.oog b{color:var(--oog);letter-spacing:.04em}
+p.banner.key{border-left:3px solid var(--faint);background:var(--card)}
+.chip.tag{color:#cfcabf;border-style:dashed;border-color:var(--faint)}
+.chip.state{color:#b7c0cc;border-color:#4a5566;background:#1b2028}
+b.state{color:var(--dim)}
+.chip.dark{color:var(--dark);border-color:var(--dark)}.dark{color:var(--dark)}.tainted{color:#c7b3e6}
+span.no{color:var(--dim)}
+p.screened{color:var(--dim)}
+.bar.part i{background:#8b7a4a}.bar.spend i{background:var(--spend)}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.swatch.sw-red{background:var(--bad)}.swatch.sw-amber{background:var(--warn)}
+.legend i.thin{background:repeating-linear-gradient(45deg,#ff5a4a 0 3px,transparent 3px 6px);border:1px solid #ff5a4a}
+/* ROW LIB-FAULTS (his words 2026-12-07: "Yes I want all the flags fixed"): WAITING IS NOT A FAULT. A stage or a cause not yet held (.wait) and a thing that
+   waits on HIS word (.word: a sub-arc's word, a switch, a sheet written with him at the table) have their own neutral looks; every .word element is
+   gathered on oog/his-word.html so he can rule them in one place. Red and amber stay for a fault on the record or her own situation. */
+.chip.wait{color:#aab6c6;border-style:dotted;border-color:#56637a;background:transparent}
+li.wait,p.wait,span.wait{color:var(--dim)}
+.chip.word{color:var(--oog);border-color:var(--oog);background:rgba(127,156,216,.09)}
+li.word,p.word,span.word{color:var(--oog)}
