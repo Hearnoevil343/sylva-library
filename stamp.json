@@ -1,29 +1,29 @@
 {
  "slug": "star-wars-sylva",
  "game": "star wars - Sylva",
- "save_version": 12058,
- "minutes": 1337856,
- "when": "6-Month 6-08 01:36",
+ "save_version": 12264,
+ "minutes": 1403319,
+ "when": "6-Month 7-18 12:39",
  "session": 83,
- "tool": "b46709b712a7",
- "record": "15497-daadcb9fc27faf6a",
+ "tool": "9f70f72a6829",
+ "record": "16051-4346c46fe5fb6690",
  "check": null,
- "built_at": "2026-12-07T21:32:30.911Z",
- "pages": 23589,
+ "built_at": "2026-12-08T12:14:35.296Z",
+ "pages": 24711,
  "counts": {
   "rules_files": 15,
   "rules_entries": 1102,
   "galaxy_map": {
-   "ms": 702,
-   "trace_ms": 126,
-   "sectors": 499,
-   "fogged": 1,
+   "ms": 750,
+   "trace_ms": 122,
+   "sectors": 438,
+   "fogged": 5,
    "unknown_holder": 2,
-   "charted": 10,
-   "ur_worlds": 29,
-   "lanes": 9,
-   "hers": 93,
-   "border": 138,
+   "charted": 16,
+   "ur_worlds": 43,
+   "lanes": 11,
+   "hers": 77,
+   "border": 97,
    "sections": 21,
    "rival_maps": 16
   },
@@ -33,14 +33,14 @@
   "holdings_shown": 8,
   "holdings_withheld": 0,
   "fleet": {
-   "capitals": 951,
+   "capitals": 952,
    "classes": 9,
    "hard": 5,
    "hard_shown": 5,
-   "formations": 58,
-   "formations_shown": 58,
-   "stations_shown": 60,
-   "cover_shown": 63
+   "formations": 70,
+   "formations_shown": 70,
+   "stations_shown": 72,
+   "cover_shown": 65
   },
   "command": {
    "yards": 5,
@@ -54,31 +54,39 @@
   },
   "ships": 13,
   "ships_shown": 13,
-  "building": 30,
-  "garrison_grounds": 30,
-  "garrison_men": 1798060,
-  "people": 445,
-  "people_shown": 440,
+  "building": 29,
+  "garrison_grounds": 31,
+  "garrison_men": 1978060,
+  "people": 458,
+  "people_shown": 454,
   "works_open": 54,
-  "works_open_shown": 47,
-  "works_done": 528,
-  "works_done_shown": 526,
+  "works_open_shown": 48,
+  "works_done": 566,
+  "works_done_shown": 564,
   "ratings": 4,
-  "accounts": 14,
+  "accounts": 15,
   "earning_accounts": 1,
   "enterprises": 0,
   "agreements_in_force": 10,
-  "programs": 12,
+  "programs": 11,
   "debts": 1,
   "protection_rows": 2,
-  "rivals": 78,
-  "rivals_shown": 78,
+  "rivals": 81,
+  "rivals_shown": 81,
   "rival_fleets": {
    "faction.admiral-malfkla-yzu-s-15th-deep-core-reserve-fleet": {
     "seen": 0,
     "hard": 0
    },
    "faction.black-sun": {
+    "seen": 0,
+    "hard": 0
+   },
+   "faction.council-head-mott-ivane-s-dominion": {
+    "seen": 0,
+    "hard": 0
+   },
+   "faction.council-head-rina-orlane-s-dominion": {
     "seen": 0,
     "hard": 0
    },
@@ -95,11 +103,15 @@
     "hard": 0
    },
    "faction.isard-s-thyferra-the-bacta-cartel": {
-    "seen": 30,
+    "seen": 32,
     "hard": 1
    },
    "faction.kaine-pentastar-alignment": {
     "seen": 3,
+    "hard": 0
+   },
+   "faction.kentor-sarne-s-free-company": {
+    "seen": 0,
     "hard": 0
    },
    "faction.kuat-drive-yards": {
@@ -115,7 +127,7 @@
     "hard": 0
    },
    "faction.rebel-alliance": {
-    "seen": 79,
+    "seen": 81,
     "hard": 0
    },
    "faction.sienar-fleet-systems": {
@@ -151,7 +163,7 @@
     "hard": 0
    },
    "faction.the-muunilinst-sector-and-the-banking-clan": {
-    "seen": 2,
+    "seen": 7,
     "hard": 0
    },
    "faction.the-palace-pestage-and-isard": {
@@ -163,10 +175,10 @@
     "hard": 0
    }
   },
-  "orders_live": 345,
-  "orders_live_shown": 344,
-  "changes": 72,
-  "blanks": 249,
+  "orders_live": 356,
+  "orders_live_shown": 355,
+  "changes": 38,
+  "blanks": 238,
   "choices_swn": 75,
   "choices_buy": 67,
   "choices_purse": 0,
@@ -174,28 +186,28 @@
   "choices_cap": 0,
   "choices_kinds": 15,
   "choices_actions": 14,
-  "choices_owned": 15,
-  "pc_accounts": 13,
-  "journal": 395,
-  "records": 2616,
-  "records_known": 2617,
+  "choices_owned": 14,
+  "pc_accounts": 14,
+  "journal": 411,
+  "records": 2867,
+  "records_known": 2869,
   "census": {
    "kinds": 14,
-   "held": 12665,
-   "shown": 2616,
-   "withheld": 10049,
-   "why_said": "10,048 that she has not learned of; 1 whose name the gate withheld",
+   "held": 13185,
+   "shown": 2867,
+   "withheld": 10318,
+   "why_said": "10,316 that she has not learned of; 2 whose name the gate withheld",
    "why": {
-    "not_pc": 10048,
-    "name_gate": 1
+    "not_pc": 10316,
+    "name_gate": 2
    },
    "unlabelled": [],
    "by_kind": {
     "npc": {
-     "held": 1571,
-     "shown": 653,
-     "withheld": 918,
-     "why": "918 that she has not learned of"
+     "held": 1605,
+     "shown": 668,
+     "withheld": 937,
+     "why": "937 that she has not learned of"
     },
     "companion": {
      "held": 2,
@@ -204,8 +216,8 @@
      "why": ""
     },
     "faction": {
-     "held": 112,
-     "shown": 80,
+     "held": 115,
+     "shown": 83,
      "withheld": 32,
      "why": "32 that she has not learned of"
     },
@@ -216,34 +228,34 @@
      "why": ""
     },
     "place": {
-     "held": 6881,
-     "shown": 207,
-     "withheld": 6674,
-     "why": "6,674 that she has not learned of"
+     "held": 6898,
+     "shown": 229,
+     "withheld": 6669,
+     "why": "6,669 that she has not learned of"
     },
     "institution": {
-     "held": 7,
-     "shown": 7,
+     "held": 8,
+     "shown": 8,
      "withheld": 0,
      "why": ""
     },
     "item": {
-     "held": 160,
-     "shown": 143,
-     "withheld": 17,
-     "why": "17 that she has not learned of"
+     "held": 168,
+     "shown": 152,
+     "withheld": 16,
+     "why": "16 that she has not learned of"
     },
     "project": {
-     "held": 213,
-     "shown": 209,
+     "held": 214,
+     "shown": 210,
      "withheld": 4,
      "why": "4 that she has not learned of"
     },
     "clock": {
-     "held": 2112,
-     "shown": 398,
-     "withheld": 1714,
-     "why": "1,713 that she has not learned of; 1 whose name the gate withheld"
+     "held": 2350,
+     "shown": 437,
+     "withheld": 1913,
+     "why": "1,911 that she has not learned of; 2 whose name the gate withheld"
     },
     "thread": {
      "held": 27,
@@ -258,16 +270,16 @@
      "why": ""
     },
     "event": {
-     "held": 405,
-     "shown": 72,
-     "withheld": 333,
-     "why": "333 that she has not learned of"
+     "held": 464,
+     "shown": 83,
+     "withheld": 381,
+     "why": "381 that she has not learned of"
     },
     "rumor": {
-     "held": 1148,
-     "shown": 811,
-     "withheld": 337,
-     "why": "337 that she has not learned of"
+     "held": 1307,
+     "shown": 961,
+     "withheld": 346,
+     "why": "346 that she has not learned of"
     },
     "front": {
      "held": 15,
@@ -278,19 +290,19 @@
    }
   },
   "by_kind": {
-   "npc": 653,
+   "npc": 668,
    "companion": 2,
-   "faction": 80,
+   "faction": 83,
    "galaxy_region": 9,
-   "place": 207,
-   "institution": 7,
-   "item": 143,
-   "project": 209,
-   "clock": 398,
+   "place": 229,
+   "institution": 8,
+   "item": 152,
+   "project": 210,
+   "clock": 437,
    "thread": 22,
    "vow": 3,
-   "event": 72,
-   "rumor": 811
+   "event": 83,
+   "rumor": 961
   },
   "sheets": 562,
   "sheet_homes": {
@@ -301,7 +313,7 @@
     "sheet_intake": 416,
     "race_sheet": 1,
     "sheet_before_intake": 1,
-    "faction_swn": 32,
+    "faction_swn": 35,
     "absorbed_swn": 2,
     "place_sheet": 17,
     "ship": 37,
@@ -309,11 +321,11 @@
    }
   },
   "links": {
-   "to_record": 4449,
-   "to_pc": 96,
-   "elsewhere": 411,
-   "withheld": 2984,
-   "no_row": 207,
+   "to_record": 4799,
+   "to_pc": 102,
+   "elsewhere": 442,
+   "withheld": 3277,
+   "no_row": 294,
    "dangling": 19,
    "shapes": {
     "with_pc": 1,
@@ -321,48 +333,48 @@
    },
    "no_row_kinds": {
     "order": 1,
-    "agreement": 206
+    "agreement": 293
    },
-   "elsewhere_kinds": "403 to order, 8 to agreement",
-   "no_row_said": "1 to order, 206 to agreement",
+   "elsewhere_kinds": "434 to order, 8 to agreement",
+   "no_row_said": "1 to order, 293 to agreement",
    "dangling_said": "1 of the shape \"with_pc.\", 18 of the shape \"front.\""
   },
   "lore_pages": 6352,
   "lore_entries": 6338,
-  "lore_on_record": 80,
+  "lore_on_record": 83,
   "chronicle_pages": 298,
   "chronicle_rows": 7415,
-  "chronicle_in_game": 69,
+  "chronicle_in_game": 80,
   "howto_pages": 10,
-  "desk_in_world": 249,
-  "oog_gaps": 685,
+  "desk_in_world": 240,
+  "oog_gaps": 701,
   "oog_by_kind": {
-   "blank": 250,
+   "blank": 238,
    "treasury": 1,
-   "report": 1,
-   "fault": 9,
+   "report": 3,
+   "ruling": 9,
+   "fault": 16,
    "derived": 394,
-   "ruling": 5,
-   "sheet": 25
+   "sheet": 40
   },
-  "oog_powers": 119,
-  "oog_powers_flagged": 3,
+  "oog_powers": 123,
+  "oog_powers_flagged": 11,
   "screen": {
-   "read": 937,
-   "shown": 831,
-   "screened": 106,
+   "read": 976,
+   "shown": 869,
+   "screened": 107,
    "by_pile": {
     "working": {
      "read": true,
      "n": 419,
-     "shown": 332,
-     "screened": 87
+     "shown": 331,
+     "screened": 88
     },
     "build": {
      "read": true,
-     "n": 87,
-     "shown": 77,
-     "screened": 10
+     "n": 95,
+     "shown": 83,
+     "screened": 12
     },
     "conflict": {
      "read": true,
@@ -372,23 +384,44 @@
     },
     "desk": {
      "read": true,
-     "n": 431,
-     "shown": 422,
-     "screened": 9
+     "n": 462,
+     "shown": 455,
+     "screened": 7
     }
    },
    "oog": true,
    "keys": [
+    "build:95",
+    "build:94",
+    "build:93",
+    "build:92",
+    "build:91",
+    "build:90",
+    "build:89",
+    "build:88",
     "build:87",
     "build:86",
     "build:85",
     "build:84",
     "build:83",
+    "desk:ruling:unruled:p052bbe27",
+    "desk:ruling:unruled:p212eab54",
+    "desk:ruling:unruled:p4c8a2736",
+    "desk:ruling:unruled:p9bdafc5c",
+    "desk:ruling:unruled:pb9ac09b6",
+    "desk:ruling:unruled:pd083171d",
+    "desk:ruling:unruled:ped9ac08f",
+    "desk:ruling:unruled:pf8844a35",
+    "desk:ruling:unruled:pfbdccd2f",
     "desk:blank:what-class-of-ship-is-lumiya-s-courier-the-maw-build",
+    "desk:fault:faction.khuiumin-survivors:IDLE",
+    "desk:fault:faction.nebula-raiders:IDLE",
+    "desk:fault:faction.raiders-core-worlds:IDLE",
     "desk:fault:faction.the-emperor-s-hidden-court-on-byss:NO_BOOKS",
     "desk:fault:institution.the-hutt-galactic-racing-authority-hgra:IDLE",
     "desk:fault:institution.the-imperial-palace-racing-stable-quar-cala-and-the-empress-half-each:IDLE",
-    "desk:fault:institution.the-imperial-trade-assurance-company:IDLE",
+    "desk:fault:faction.raiders-colonies:IDLE",
+    "desk:fault:faction.raiders-mid-rim:IDLE",
     "desk:derived:npc.admiral-natasi-daala",
     "desk:derived:npc.agent-daro-kesh",
     "desk:derived:npc.agent-sela-marr",
@@ -419,11 +452,11 @@
     "desk:derived:npc.arani-vor-en",
     "desk:derived:npc.doctor-cass-ebron",
     "desk:derived:npc.moff-dardano-raze",
+    "desk:derived:npc.oda-prell",
     "desk:derived:npc.the-guardian-of-mount-tantiss",
     "desk:derived:npc.yard-foreman-teshk-oloru",
     "desk:derived:npc.carnor-jax",
     "desk:derived:npc.admiral-fen-atarn",
-    "desk:derived:npc.admiral-imlock-runtilsedide",
     "desk:derived:npc.admiral-krememe-demeraderadeso",
     "desk:derived:npc.admiral-lutysolysoldeiavis-dagerage",
     "desk:derived:npc.admiral-maulmel-taron",
@@ -468,6 +501,8 @@
     "desk:derived:npc.commodore-maulmel-dalvornes",
     "desk:derived:npc.commodore-tromo-torvadelisk",
     "desk:derived:npc.dhar-vesk-the-zabrak-stone-seller-of-the-night-market",
+    "desk:derived:npc.dovo-kressh-free-trade-broker-of-atzerri",
+    "desk:derived:npc.ekkes-noranth",
     "desk:derived:npc.hessa-morrow-a-voice-of-the-scar",
     "desk:derived:npc.jerrit-saal",
     "desk:derived:npc.moff-adra-quarell",
@@ -775,6 +810,7 @@
     "desk:derived:npc.orrel-danth",
     "desk:derived:npc.the-ardent-vigil-s-thirteen",
     "desk:sheet:npc.oss-kerrebek-the-guild-s-foundry-master",
+    "desk:sheet:npc.baroness-seel-monvar-of-the-bridge-city-s-houses",
     "desk:sheet:npc.corran-daeve",
     "desk:sheet:npc.davan-ren",
     "desk:sheet:npc.madame-ilsa-venn-house-venn",
@@ -783,38 +819,53 @@
     "desk:sheet:npc.captain-gavin-cravell",
     "desk:sheet:npc.captain-marik-gallan",
     "desk:blank:which-square-of-the-map-holds-core-worlds",
-    "desk:blank:where-is-viceroy-jor-toreraventh-now",
-    "desk:fault:faction.moff-sarne-s-forces:OUTSIDE",
-    "desk:fault:faction.nuso-esva-s-realm:IDLE",
+    "desk:fault:faction.council-head-mott-ivane-s-dominion:UNPLACED",
+    "desk:fault:faction.council-head-rina-orlane-s-dominion:UNPLACED",
+    "desk:fault:faction.malfkla-yzu-s-free-company:IDLE",
+    "desk:fault:faction.the-colonies-free-worlds:IDLE",
     "desk:fault:faction.the-geniseria-the-arkanis-sector-the-emperor-s-hidden-court-on-byss-s-base-of-influence-free-worlds:GOAL_ASKED",
-    "desk:fault:faction.the-praetorite-vong:OUTSIDE",
+    "desk:fault:faction.the-inner-rim-free-worlds:GOAL_ASKED",
     "desk:fault:faction.warlord-zsinj:NO_BOOKS",
+    "desk:fault:institution.the-imperial-wardens:NO_COMMANDER",
     "desk:derived:npc.flag-captain-ivo-serrin",
     "desk:derived:npc.governor-brannick-holt",
     "desk:derived:npc.governor-ilan-moreth",
     "desk:derived:npc.moff-corvan-strell",
-    "desk:derived:npc.moff-haldren-quill",
     "desk:derived:npc.moff-ysolde-karn",
     "desk:derived:npc.superior-general-sander-delvardus",
     "desk:derived:npc.tax-prefect-emil-jarn",
-    "desk:derived:npc.viceroy-jor-toreraventh",
     "desk:sheet:npc.general-freja-covell",
     "desk:sheet:npc.general-maximilian-veers",
     "desk:sheet:npc.grand-general-malcor-brashin",
+    "desk:sheet:npc.captain-bael-renlow",
+    "desk:sheet:npc.captain-bevin-jaskel",
     "desk:sheet:npc.captain-brin-korval",
+    "desk:sheet:npc.captain-dain-nevarr",
     "desk:sheet:npc.captain-dain-valcor",
     "desk:sheet:npc.captain-dex-ivane",
     "desk:sheet:npc.captain-edo-tarvel",
     "desk:sheet:npc.captain-elka-kardell",
+    "desk:sheet:npc.captain-gavin-novak",
     "desk:sheet:npc.captain-gavin-quarell",
+    "desk:sheet:npc.captain-kass-ferrus",
+    "desk:sheet:npc.captain-kiran-dravin",
     "desk:sheet:npc.captain-marik-orlane",
     "desk:sheet:npc.captain-nils-kaltis",
     "desk:sheet:npc.captain-of-the-line-kiran-ravell",
     "desk:sheet:npc.captain-of-the-line-perrin-ravell",
+    "desk:sheet:npc.captain-of-the-line-voss-mandrell",
+    "desk:sheet:npc.captain-pria-yarrow",
+    "desk:sheet:npc.captain-rael-corlane",
     "desk:sheet:npc.captain-rhys-tennick",
+    "desk:sheet:npc.captain-ryn-corvis",
+    "desk:sheet:npc.captain-sanne-wardell",
+    "desk:sheet:npc.captain-ulric-arvell",
+    "desk:sheet:npc.captain-verin-fallon",
     "desk:sheet:npc.captain-zara-pravik",
     "desk:sheet:npc.drommel",
     "desk:sheet:npc.gilad-pellaeon",
+    "desk:sheet:npc.lanquine-sed",
+    "desk:sheet:npc.the-black-sun-strike-team-two-nightsister-rings-and-wardens-ash-and-bracken",
     "working:session-82#1",
     "build:82",
     "build:81",
@@ -1326,7 +1377,7 @@
     "subarcs": 29,
     "sub_on": true,
     "sub_stages": 68,
-    "sub_fired": 7,
+    "sub_fired": 10,
     "applies": 29
    },
    "oog-fronts": {
@@ -1339,15 +1390,15 @@
    },
    "oog-war": {
     "on": true,
-    "powers": 34,
-    "hc_powers": 18,
-    "hc_rows": 336,
-    "fronts": 15,
-    "tfs": 19,
-    "clashes": 55,
+    "powers": 37,
+    "hc_powers": 19,
+    "hc_rows": 338,
+    "fronts": 18,
+    "tfs": 17,
+    "clashes": 57,
     "after_front": 8,
     "after_events": 20,
-    "ledger_total": 369,
+    "ledger_total": 406,
     "ledger_shown": 30,
     "realm": false,
     "realm_wars": 0,
@@ -1355,7 +1406,7 @@
    },
    "oog-galaxy": {
     "regions": 9,
-    "rows": 252,
+    "rows": 261,
     "cap": 600,
     "tables": 9
    },
@@ -1363,7 +1414,7 @@
     "ran": true,
     "why": null,
     "rules": 8,
-    "findings": 6,
+    "findings": 8,
     "checked_zero": 0,
     "report": {
      "name": "2026-12-07-dnd-ai-dm-star-wars-sylva.md",
@@ -1375,25 +1426,25 @@
     "word": 4
    }
   },
-  "oog_book": 12665,
+  "oog_book": 13185,
   "oog_book_logs": {
-   "actor-turns.jsonl": 14933,
-   "agenda-moves.jsonl": 526,
-   "leader-moves.jsonl": 115,
-   "ledger.jsonl": 2048,
-   "events.jsonl": 15579,
-   "war-ledger.json": 369
+   "actor-turns.jsonl": 17089,
+   "agenda-moves.jsonl": 568,
+   "leader-moves.jsonl": 124,
+   "ledger.jsonl": 2212,
+   "events.jsonl": 17822,
+   "war-ledger.json": 406
   },
   "oog_areas": {
    "map": {
-    "svg_chars": 295813,
-    "drawn": 499,
-    "unshaped": 66,
-    "no_holder": 61,
-    "split": 326,
+    "svg_chars": 247324,
+    "drawn": 438,
+    "unshaped": 0,
+    "no_holder": 44,
+    "split": 0,
     "dots": 18,
     "holders": 13,
-    "no_link": 0
+    "no_link": 1
    },
    "unknown_regions": {
     "drawn": 108,
@@ -1412,35 +1463,42 @@
   },
   "galaxy_atlas": {
    "her": {
-    "worlds": 6624,
-    "worlds_fine": 3215,
-    "worlds_square": 3409,
-    "worlds_hidden_ur": 161,
-    "lanes": 45,
-    "lanes_hidden": 5,
-    "sectors": 499,
-    "fogged": 1,
-    "ms": 710,
-    "holders": 81,
-    "fleets": 205,
-    "garrisons": 14
+    "worlds": 6636,
+    "worlds_fine": 488,
+    "worlds_square": 6148,
+    "worlds_hidden_ur": 137,
+    "lanes": 49,
+    "lanes_hidden": 4,
+    "sectors": 438,
+    "fogged": 5,
+    "ms": 878,
+    "holders": 84,
+    "fleets": 225,
+    "garrisons": 15
    },
    "oog": {
     "worlds": 6702,
-    "worlds_fine": 3252,
-    "worlds_square": 3450,
+    "worlds_fine": 488,
+    "worlds_square": 6214,
     "worlds_hidden_ur": 0,
-    "lanes": 50,
+    "lanes": 53,
     "lanes_hidden": 0,
-    "sectors": 499,
+    "sectors": 438,
     "fogged": 0,
-    "ms": 503,
-    "holders": 112,
-    "fleets": 68,
-    "garrisons": 14
+    "ms": 837,
+    "holders": 115,
+    "fleets": 79,
+    "garrisons": 15
    },
-   "ms": 2343,
-   "rms_squares": 0.322
+   "base": {
+    "era": "4aby",
+    "era_how": "the game opens in 4 ABY (its calendar's start year, counted after Endor)",
+    "worlds": 6702,
+    "sectors": 438,
+    "routes": 36
+   },
+   "ms": 6173,
+   "rms_squares": 0.04
   },
   "house_rules": 74,
   "guides": 61,
@@ -1449,16 +1507,16 @@
    "other_game": 25
   },
   "names_in_force": {
-   "said": 14222,
-   "pages": 1864,
+   "said": 14256,
+   "pages": 1887,
    "renamed": 8
   },
   "flags": {
-   "total": 383,
-   "classes": 28,
+   "total": 258,
+   "classes": 31,
    "by_kind": {
-    "situation": 361,
-    "fault": 22
+    "situation": 209,
+    "fault": 49
    }
   }
  },
