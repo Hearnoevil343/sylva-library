@@ -51,7 +51,7 @@
     const outer = [...g.rings].sort((a, b) => area(b) - area(a))[0]; if (outer) regionLabF.push({ type: "Feature", properties: { n: g.n.toUpperCase(), c: rc(g.n) }, geometry: { type: "LineString", coordinates: ring(chaikin(outer, 6)) } });
   });
   const sectorF = [], sectorLabF = [];
-  D.sectors.forEach((s, i) => { const P = polys(s.rings); if (!P.length) return; sectorF.push({ type: "Feature", id: i, properties: { i, n: s.n, r: D.regions[s.r] ? D.regions[s.r].n : "", a: s.a }, geometry: { type: "MultiPolygon", coordinates: P } }); sectorLabF.push({ type: "Feature", properties: { i, n: s.n.replace(/\*$/, "").toUpperCase(), a: s.a }, geometry: { type: "Point", coordinates: toLL(s.c[0], s.c[1]) } }); });
+  D.sectors.forEach((s, i) => { const P = polys(s.rings); if (!P.length) return; sectorF.push({ type: "Feature", id: i, properties: { i, n: s.n, r: D.regions[s.r] ? D.regions[s.r].n : "", a: s.a, d: s.derived === false ? 0 : 1 }, geometry: { type: "MultiPolygon", coordinates: P } }); sectorLabF.push({ type: "Feature", properties: { i, n: s.n.replace(/\*$/, "").toUpperCase(), a: s.a }, geometry: { type: "Point", coordinates: toLL(s.c[0], s.c[1]) } }); });
   const worldF = D.worlds.map((w, i) => ({ type: "Feature", id: i, properties: { i, n: w[0], k: w[3], rank: w[4], c: rc(w[7] === "Outer Rim Territories" ? "Outer Rim" : w[7]) }, geometry: { type: "Point", coordinates: toLL(w[1], w[2]) } }));
   const routeF = D.routes.map((r, i) => { const c = []; for (let k = 0; k < r.line.length; k += 2) c.push(toLL(r.line[k], r.line[k + 1])); return { type: "Feature", id: i, properties: { i, n: r.n, cls: r.c, approx: r.approx ? 1 : 0 }, geometry: { type: "LineString", coordinates: c } }; });
   const gridF = []; for (let c = 0; c <= D.grid.cols; c++) gridF.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [toLL(c, 0), toLL(c, D.grid.rows)] } }); for (let r = 0; r <= D.grid.rows; r++) gridF.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [toLL(0, r), toLL(D.grid.cols, r)] } });
@@ -98,8 +98,10 @@
       { id: "power-fill", type: "fill", source: "powers", filter: ["==", ["get", "big"], 0], layout: { visibility: vis("era") }, paint: { "fill-color": ["get", "c"], "fill-opacity": 0.16 } },
       { id: "power-line", type: "line", source: "powers", layout: { visibility: vis("era"), "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": ["case", ["==", ["get", "big"], 1], 1.1, 1.6], "line-opacity": ["case", ["==", ["get", "big"], 1], 0.45, 0.85], "line-dasharray": [3, 2] } },
       { id: "sector-fill", type: "fill", source: "sectors", layout: { visibility: vis("sectors") }, paint: { "fill-color": "#ffffff", "fill-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 0.16, ["boolean", ["feature-state", "hover"], false], 0.07, 0] } },
-      // every sector edge is DERIVED (tools/galaxy-base/partition.py): drawn DASHED, the convention for an approximate boundary (design 3.4)
-      { id: "sector-line", type: "line", source: "sectors", minzoom: 2.6, layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": ["interpolate", ["linear"], ["zoom"], 2.6, 0.4, 6, 1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.6, 0, 3.4, 0.32], "line-dasharray": [2.2, 1.6] } },
+      // a sector TRACED off the official sector maps (the Outer Rim, Mid Rim, Expansion Region: tools/galaxy-base/trace_sectors.py, #4367) is drawn SOLID;
+      // a DERIVED edge (tools/galaxy-base/partition.py: the Core, Colonies, Inner Rim, Deep Core and the rest) DASHED, the convention for an approximate boundary (design 3.4)
+      { id: "sector-line", type: "line", source: "sectors", minzoom: 2.6, filter: ["==", ["get", "d"], 0], layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": ["interpolate", ["linear"], ["zoom"], 2.6, 0.4, 6, 1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.6, 0, 3.4, 0.36] } },
+      { id: "sector-line-derived", type: "line", source: "sectors", minzoom: 2.6, filter: ["==", ["get", "d"], 1], layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": ["interpolate", ["linear"], ["zoom"], 2.6, 0.4, 6, 1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.6, 0, 3.4, 0.32], "line-dasharray": [2.2, 1.6] } },
       { id: "sector-sel", type: "line", source: "sectors", filter: ["==", ["get", "i"], -1], layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 2.2, "line-opacity": 0.95 } },
       // routes: a glow under a bright hairline (the DK poster's routes), by class
       { id: "route-glow", type: "line", source: "routes", filter: ["in", ["get", "cls"], ["literal", ["super", "major"]]], layout: { "line-cap": "round", "line-join": "round", visibility: ON.routes_super || ON.routes_major ? "visible" : "none" }, paint: { "line-color": ["match", ["get", "cls"], "super", "#ffe7a8", "#bfe3ff"], "line-width": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "cls"], "super", 4, 2.5], 5, ["match", ["get", "cls"], "super", 9, 6]], "line-blur": 4, "line-opacity": 0.32 } },
@@ -162,15 +164,15 @@
       closePanel();
     });
     buildLayers(); buildSearch();
-    document.getElementById("gb-copy-view").onclick = () => copyText(viewText());
+    { const cv = document.getElementById("gb-copy-view"); if (cv) cv.onclick = () => copyText(viewText()); }   // the public copy has no copy-view button
   });
 
-  // ------------------------------------------------------------------ panels, each with COPY FOR The assistant (design 5: what it is, its ids, the files and keys
+  // ------------------------------------------------------------------ panels, each with a COPY button (for the assistant) (design 5: what it is, its ids, the files and keys
   // that hold it, the values shown and their sources, the view's link, the build)
   const panel = document.getElementById("gb-panel"), body = document.getElementById("gb-panel-body");
   document.getElementById("gb-panel-x").onclick = () => closePanel();
   function closePanel() { panel.hidden = true; GB.sel = null; if (GB.map) { GB.map.setFilter("world-sel", ["==", ["get", "i"], -1]); GB.map.setFilter("sector-sel", ["==", ["get", "i"], -1]); } }
-  function open(html, copy) { body.innerHTML = html + `<p><button class="gb-copy">Copy for The assistant</button> <span class="gb-copied" hidden>copied</span></p>`; panel.hidden = false; GB.panelCopy = copy; body.querySelector(".gb-copy").onclick = () => copyText(copy).then(() => { const s = body.querySelector(".gb-copied"); s.hidden = false; setTimeout(() => { s.hidden = true; }, 1500); }); }
+  function open(html, copy) { body.innerHTML = html + `<p><button class="gb-copy">${D.public ? "Copy" : "Copy for the assistant"}</button> <span class="gb-copied" hidden>copied</span></p>`; panel.hidden = false; GB.panelCopy = copy; body.querySelector(".gb-copy").onclick = () => copyText(copy).then(() => { const s = body.querySelector(".gb-copied"); s.hidden = false; setTimeout(() => { s.hidden = true; }, 1500); }); }
   const kindWord = ["plate: read off the Essential Atlas galaxy plate's dot (registered by its printed grid)", "hand: the fan table's hand-placed row (private copy only)", "square: only its square is known; drawn inside its sector's part of the square"];
   const where = () => { const m = GB.map, c = m.getCenter(), g = fromLL([c.lng, c.lat]); return `view: centre ${g[0].toFixed(2)}, ${g[1].toFixed(2)} (${sqName(g[0], g[1])}), zoom ${m.getZoom().toFixed(2)}; link: ${location.href.split("#")[0]}#v=${g[0].toFixed(3)},${g[1].toFixed(3)},${m.getZoom().toFixed(2)}`; };
   const buildLine = () => `map: the base map (tools/library/galaxybase.mjs, tools/library/assets/galaxy/base.js), built ${D.built}${D.public ? ", public copy" : ""}; era ${D.era ? D.era.id : "none"}`;
@@ -185,7 +187,7 @@
   function showSector(i) {
     const s = D.sectors[i]; GB.sel = { kind: "sector", i }; GB.map.setFilter("sector-sel", ["==", ["get", "i"], i]);
     const ws = D.worlds.filter((w) => w[6] === s.n); const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(s.n)).map((p) => p.n) : [];
-    const lines = [["Region", D.regions[s.r] ? D.regions[s.r].n : "-"], ["Area", `${s.a} squares`], ["Worlds", `${ws.length} (${ws.filter((w) => w[3] < 2).length} placed)`], ["Held in " + (D.era ? D.era.date : "the era"), powers.join(", ") || "-"], ["Shape", "DERIVED from the official appendix's membership (dashed edge)"]];
+    const lines = [["Region", D.regions[s.r] ? D.regions[s.r].n : "-"], ["Area", `${s.a} squares`], ["Worlds", `${ws.length} (${ws.filter((w) => w[3] < 2).length} placed)`], ["Held in " + (D.era ? D.era.date : "the era"), powers.join(", ") || "-"], ["Shape", s.derived === false ? `TRACED off the official sector map of the ${({ "outer-rim": "Outer Rim", "mid-rim": "Mid Rim", "expansion-region": "Expansion Region" })[s.traced] || s.traced} (solid edge)` : "DERIVED from the official appendix's membership (dashed edge)"]];
     open(`<h2>${esc(s.n.replace(/\*$/, ""))} sector</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table><p class="dim">${ws.slice(0, 40).map((w) => esc(w[0])).join(", ")}${ws.length > 40 ? " ..." : ""}</p>`,
       [`SECTOR ${s.n}`, `data/galaxy/sector-shapes.json sectors["${s.n}"] (tools/galaxy-base/partition.py)`, ...lines.map(([k, v]) => `${k}: ${v}`), `worlds: ${ws.map((w) => w[0]).join(", ")}`, where(), buildLine()].join("\n"));
   }
@@ -206,12 +208,12 @@
   GB.show = { world: (i) => showWorld(i), sector: (i) => showSector(i), route: (i) => showRoute(i), fault: (i) => showFault(i) };
 
   // ------------------------------------------------------------------ the layers panel (toggles) and the legend
-  const LAYERS = [["Base", [["art", "Galaxy art"], ["regions", "Regions"], ["sectors", "Sectors (DERIVED edges, dashed)"], ["grid", "Grid"], ["features", "Nebulae and features"]]],
+  const LAYERS = [["Base", [["art", "Galaxy art"], ["regions", "Regions"], ["sectors", "Sectors (traced edges solid, DERIVED dashed)"], ["grid", "Grid"], ["features", "Nebulae and features"]]],
     ["Routes", [["routes_super", "The great routes"], ["routes_major", "Major routes"], ["routes_minor", "Minor lanes"], ["routes_secret", "Secret and restricted"]]],
     ["Worlds", [["worlds", "Placed worlds"], ["approx", "Worlds known only by square (deep zoom, hollow)"], ["labels", "Names"]]],
     ...(D.era ? [["Era: " + D.era.date, [["era", "The powers"], ["flash", "Flashpoints"]]]] : []),
     ...(D.public ? [] : [["Faults (out of game)", [["faults", `The data's own problems (${D.faults.length})`]]]])];
-  const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-label"], grid: ["grid", "grid-label"], features: ["feature-label"],
+  const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label"], grid: ["grid", "grid-label"], features: ["feature-label"],
     routes_super: ["route-super", "route-glow", "route-label"], routes_major: ["route-major", "route-glow", "route-label"], routes_minor: ["route-minor"], routes_secret: ["route-secret"],
     worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label"], flash: ["flash-ring", "flash-label"], faults: ["fault-dot"] };
   function applyVis() {
