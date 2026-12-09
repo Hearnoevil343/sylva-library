@@ -349,7 +349,7 @@
     // a SMALL region's name (4 places or fewer inside it at most: the Deep Core has 3) may stand just outside it when no place inside is free (Imhof 1975: the name of an area too small to hold it is set beside it;
     // #4368, 2026-12-08 night: the Deep Core's name lay under a garrison marker at the opening view, its small region having no free place): after its own
     // places, the places a line above and below its label point, then beside it, in screen pixels
-    const rfs = Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), NEAR = [[0, -(rfs + 6)], [0, rfs + 6], [0, -2 * (rfs + 6)], [0, 2 * (rfs + 6)], [-60, -(rfs + 6)], [60, -(rfs + 6)], [-60, rfs + 6], [60, rfs + 6]];
+    const rfs = Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), LN = rfs + 6, NEAR = [[0, -LN], [0, LN], [0, -2 * LN], [0, 2 * LN], [-60, -LN], [60, -LN], [-60, LN], [60, LN], [-110, LN], [110, LN], [-110, -LN], [110, -LN], [0, 3 * LN], [0, -3 * LN], [-60, 2 * LN], [60, 2 * LN], [-110, 2 * LN], [110, 2 * LN]];   // up to three lines and two name-halves away (2026-12-08: the live game's crowded core left the Deep Core no clear place within two lines)
     if (ON.rlabels && ra > 0.02) {
       // THE REGION NAMES PLACED AS A SET, THEN DRAWN (point-feature label placement with a repair step: Christensen, Marks and Shieber, ACM ToG 14(3), 1995 -
       // a greedy pass, then a label left without a clear place may move ONE placed neighbour to another of its candidates). Every region first takes its own
