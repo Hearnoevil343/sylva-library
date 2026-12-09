@@ -320,13 +320,13 @@
     // the Colonies, Outer Rim and Expansion Region names were drawn under fleet badges): every place is tried clear of them first, then clear of the names only
     const mboxes = []; { const cr = map.getContainer().getBoundingClientRect(); document.querySelectorAll(".gm-ico > *, path.leaflet-interactive:not(.gm-sector)").forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && (el.tagName !== "path" || (r.width <= 40 && r.height <= 40))) mboxes.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }); }
     if (her && D.fog && D.fog.length) { const u = D.regions.find((r) => r.ur); if (u && u.lx != null) { const p = cp(u.lx, u.ly); text("Uncharted", p.x, p.y, { size: Math.max(12, Math.min(22, 12 + 4 * (Z + 1))), weight: 500, italic: true, col: "#94a3b8", align: "center", spacing: 4, upper: true, alpha: 0.85, force: true, hw: 4 }); } }
-    // each region name at the first of its places that is free (its label point, then its candidates; the regions with the fewest places first:
-    // point-feature label placement, Christensen, Marks and Shieber 1995)
-    if (ON.rlabels && ra > 0.02) for (const r of [...D.regions].sort((a, b) => (a.c || []).length - (b.c || []).length)) { if (r.lx == null || (her && r.ur)) continue; let done = false; for (const soft of [mboxes, null]) { for (const [lx, ly] of [[r.lx, r.ly], ...(r.c || [])]) { const p = cp(lx, ly); if (text(r.n, p.x, p.y, { size: Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), weight: 600, col: RING[r.n] || "#e2e8f0", align: "center", spacing: 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, cat: "rl", serif: true, avoid: soft })) { (cnt.rn ||= []).push(r.n); done = true; break; } } if (done) break; } }
-    // the worlds
+    // the worlds FIRST, then the region names over them (#4368, 2026-12-08: the dots drawn after the names crossed Colonies, Inner Rim, Mid Rim and the
+    // Expansion Region at the opening view). Type is the top layer of a map (Imhof, "Positioning names on maps", The American Cartographer 2(2), 1975;
+    // every GIS draws its label layer last), on a halo; the symbols that say more than "a world is here" (a seat, a lane hub, her record's ring, a yard)
+    // are kept clear where the name has a free place (a soft rule, under the markers' own: Christensen, Marks and Shieber 1995 weigh point features)
+    const dotR = (t) => Math.max(1.1, Math.min(5.5, [2.6, 1.9, 1.5, 1.2][t] + 0.55 * Math.max(0, Z + 0.5)));
+    const drawn = [], sboxes = []; cnt.seq = [];
     if (ON.worlds) {
-      const dotR = (t) => Math.max(1.1, Math.min(5.5, [2.6, 1.9, 1.5, 1.2][t] + 0.55 * Math.max(0, Z + 0.5)));
-      const drawn = [];
       for (const i of order) {
         const w = D.worlds[i], f = w[3], t = tierOf(f);
         if (w[1] < x0 || w[1] > x1 || w[2] < y0 || w[2] > y1) continue;
@@ -339,7 +339,16 @@
         if (f & 4) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.6, 0, 6.2832); ctx.strokeStyle = "#ff4f9a"; ctx.lineWidth = 1.3; ctx.stroke(); }
         if (i === hover || i === selW) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 5, 0, 6.2832); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke(); }
         drawn.push([i, p, r, t]); cnt.dots++; if (f & 1) cnt.approx++;
+        if (t === 0) { const rr = r + (f & 4 ? 2.6 + 0.65 : 1.1); sboxes.push([p.x - rr, p.y - rr, p.x + rr, p.y + rr]); }
       }
+      cnt.seq.push("dots"); cnt.sb = sboxes;
+    }
+    // each region name at the first of its places that is free (its label point, then its candidates; the regions with the fewest places first:
+    // point-feature label placement, Christensen, Marks and Shieber 1995): clear of the markers and the marked worlds, then of the markers only, then of
+    // the names only (a power's name is the hard rule; a DOM marker lies OVER the canvas, so it is the softer rule's stronger half)
+    if (ON.rlabels && ra > 0.02) for (const r of [...D.regions].sort((a, b) => (a.c || []).length - (b.c || []).length)) { if (r.lx == null || (her && r.ur)) continue; let done = false; for (const soft of [mboxes.concat(sboxes), mboxes, null]) { for (const [lx, ly] of [[r.lx, r.ly], ...(r.c || [])]) { const p = cp(lx, ly); if (text(r.n, p.x, p.y, { size: Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), weight: 600, col: RING[r.n] || "#e2e8f0", align: "center", spacing: 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, cat: "rl", serif: true, avoid: soft })) { (cnt.rn ||= []).push(r.n); done = true; break; } } if (done) break; } }
+    cnt.seq.push("rl");
+    if (ON.worlds) {
       // reserve the dots so no label lies over a world
       for (const [, p, r, t] of drawn) if (t <= 1 && Z >= 1) boxes.push([p.x - r, p.y - r, p.x + r, p.y + r]);   // the dots that carry names first; the rest may lie under a name
       // the sector names (the middle zooms): spaced capitals in the holder's tint, larger sectors first

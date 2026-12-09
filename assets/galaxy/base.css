@@ -30,3 +30,6 @@ html, body { margin: 0; height: 100%; background: #02040a; color: #e5e7eb; font:
 .maplibregl-ctrl-group { background: rgba(5, 8, 18, .8) !important; } .maplibregl-ctrl-group button span { filter: invert(1); }
 @media (max-width: 760px) { #gb-panel { width: auto; right: 10px; } .gb-title span { display: none; } #gb-search { flex: 1; } }
 .gb-clean #gb-top, .gb-clean #gb-layers, .gb-clean #gb-foot, .gb-clean #gb-panel { display: none !important; }
+
+/* #4367: where the official records disagree (the world's panel) */
+.gb-disagree { margin: 8px 0 0; padding: 6px 8px; border-left: 2px dashed #dbe4ff; color: #cbd5e1; font-size: 12px; line-height: 1.4; }

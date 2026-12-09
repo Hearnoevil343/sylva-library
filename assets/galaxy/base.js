@@ -51,6 +51,8 @@
     const outer = [...g.rings].sort((a, b) => area(b) - area(a))[0]; if (outer) regionLabF.push({ type: "Feature", properties: { n: g.n.toUpperCase(), c: rc(g.n) }, geometry: { type: "LineString", coordinates: ring(chaikin(outer, 6)) } });
   });
   const sectorF = [], sectorLabF = [];
+  // #4367: where the official records disagree, the strip that ties a world to the sector the appendix files it in, drawn as a ghost (faint, dashed)
+  const ghostF = (D.ghosts || []).map((g, i) => { const P = polys(g.rings); return P.length ? { type: "Feature", id: i, properties: { i, w: g.w, s: g.s }, geometry: { type: "MultiPolygon", coordinates: P } } : null; }).filter(Boolean);
   D.sectors.forEach((s, i) => { const P = polys(s.rings); if (!P.length) return; sectorF.push({ type: "Feature", id: i, properties: { i, n: s.n, r: D.regions[s.r] ? D.regions[s.r].n : "", a: s.a, d: s.derived === false ? 0 : 1 }, geometry: { type: "MultiPolygon", coordinates: P } }); sectorLabF.push({ type: "Feature", properties: { i, n: s.n.replace(/\*$/, "").toUpperCase(), a: s.a }, geometry: { type: "Point", coordinates: toLL(s.c[0], s.c[1]) } }); });
   const worldF = D.worlds.map((w, i) => ({ type: "Feature", id: i, properties: { i, n: w[0], k: w[3], rank: w[4], c: rc(w[7] === "Outer Rim Territories" ? "Outer Rim" : w[7]) }, geometry: { type: "Point", coordinates: toLL(w[1], w[2]) } }));
   const routeF = D.routes.map((r, i) => { const c = []; for (let k = 0; k < r.line.length; k += 2) c.push(toLL(r.line[k], r.line[k + 1])); return { type: "Feature", id: i, properties: { i, n: r.n, cls: r.c, approx: r.approx ? 1 : 0 }, geometry: { type: "LineString", coordinates: c } }; });
@@ -81,7 +83,7 @@
   const style = { version: 8, sources: {
       art: { type: "raster", tiles: ["gbart://{z}/{x}/{y}"], tileSize: 256, minzoom: 0, maxzoom: D.art.max_zoom },
       regions: { type: "geojson", data: fc(regionF) }, regionLines: { type: "geojson", data: fc(regionLineF) }, regionLabels: { type: "geojson", data: fc(regionLabF) },
-      sectors: { type: "geojson", data: fc(sectorF), promoteId: "i" }, sectorLabels: { type: "geojson", data: fc(sectorLabF) },
+      sectors: { type: "geojson", data: fc(sectorF), promoteId: "i" }, sectorLabels: { type: "geojson", data: fc(sectorLabF) }, ghosts: { type: "geojson", data: fc(ghostF) },
       worlds: { type: "geojson", data: fc(worldF), promoteId: "i" }, routes: { type: "geojson", data: fc(routeF), promoteId: "i" },
       grid: { type: "geojson", data: fc(gridF) }, gridLabels: { type: "geojson", data: fc(gridLabF) },
       powers: { type: "geojson", data: fc(powerF) }, powerLabels: { type: "geojson", data: fc(powerLabF) }, marks: { type: "geojson", data: fc(markF) },
@@ -102,6 +104,8 @@
       // a DERIVED edge (tools/galaxy-base/partition.py: the Core, Colonies, Inner Rim, Deep Core and the rest) DASHED, the convention for an approximate boundary (design 3.4)
       { id: "sector-line", type: "line", source: "sectors", minzoom: 2.6, filter: ["==", ["get", "d"], 0], layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": ["interpolate", ["linear"], ["zoom"], 2.6, 0.4, 6, 1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.6, 0, 3.4, 0.36] } },
       { id: "sector-line-derived", type: "line", source: "sectors", minzoom: 2.6, filter: ["==", ["get", "d"], 1], layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": ["interpolate", ["linear"], ["zoom"], 2.6, 0.4, 6, 1], "line-opacity": ["interpolate", ["linear"], ["zoom"], 2.6, 0, 3.4, 0.32], "line-dasharray": [2.2, 1.6] } },
+      { id: "ghost-fill", type: "fill", source: "ghosts", minzoom: 3.6, layout: { visibility: vis("sectors") }, paint: { "fill-color": "#dbe4ff", "fill-opacity": 0.06 } },
+      { id: "ghost-line", type: "line", source: "ghosts", minzoom: 3.6, layout: { visibility: vis("sectors"), "line-join": "round" }, paint: { "line-color": "#dbe4ff", "line-width": 0.8, "line-opacity": 0.45, "line-dasharray": [1.5, 2] } },
       { id: "sector-sel", type: "line", source: "sectors", filter: ["==", ["get", "i"], -1], layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 2.2, "line-opacity": 0.95 } },
       // routes: a glow under a bright hairline (the DK poster's routes), by class
       { id: "route-glow", type: "line", source: "routes", filter: ["in", ["get", "cls"], ["literal", ["super", "major"]]], layout: { "line-cap": "round", "line-join": "round", visibility: ON.routes_super || ON.routes_major ? "visible" : "none" }, paint: { "line-color": ["match", ["get", "cls"], "super", "#ffe7a8", "#bfe3ff"], "line-width": ["interpolate", ["linear"], ["zoom"], 0, ["match", ["get", "cls"], "super", 4, 2.5], 5, ["match", ["get", "cls"], "super", 9, 6]], "line-blur": 4, "line-opacity": 0.32 } },
@@ -181,7 +185,7 @@
     const routes = D.routes.filter((r) => r.stops.includes(w[0])).map((r) => r.n);
     const powers = D.era ? D.era.powers.filter((p) => p.sectors.includes(w[6])).map((p) => p.n) : [];
     const lines = [["Square", w[5]], ["Sector", w[6] || "-"], ["Region", w[7] || "-"], ["Position", `${w[1]}, ${w[2]}`], ["Kind", kindWord[w[3]]], ["On routes", routes.join(", ") || "-"], ["In " + (D.era ? D.era.date : "the era"), powers.join(", ") || "-"]];
-    open(`<h2>${esc(w[0])}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>`,
+    open(`<h2>${esc(w[0])}</h2><table>${lines.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>${w[10] ? `<p class="gb-disagree">${esc(w[10])}</p>` : ""}`,
       [`WORLD ${w[0]}`, `galaxy table row ${w[8]} (data/galaxy/systems.json rows[id=${w[8]}]; pos kind ${["plate", "hand", "square"][w[3]]})`, ...lines.map(([k, v]) => `${k}: ${v}`), w[3] === 0 ? "position source: data/galaxy/base/positions.json (the Atlas galaxy plate, tools/galaxy-base/*)" : "", where(), buildLine()].filter(Boolean).join("\n"));
   }
   function showSector(i) {
@@ -208,12 +212,12 @@
   GB.show = { world: (i) => showWorld(i), sector: (i) => showSector(i), route: (i) => showRoute(i), fault: (i) => showFault(i) };
 
   // ------------------------------------------------------------------ the layers panel (toggles) and the legend
-  const LAYERS = [["Base", [["art", "Galaxy art"], ["regions", "Regions"], ["sectors", "Sectors (traced edges solid, DERIVED dashed)"], ["grid", "Grid"], ["features", "Nebulae and features"]]],
+  const LAYERS = [["Base", [["art", "Galaxy art"], ["regions", "Regions"], ["sectors", "Sectors (traced edges solid, DERIVED dashed; a faint dashed ghost where official records disagree)"], ["grid", "Grid"], ["features", "Nebulae and features"]]],
     ["Routes", [["routes_super", "The great routes"], ["routes_major", "Major routes"], ["routes_minor", "Minor lanes"], ["routes_secret", "Secret and restricted"]]],
     ["Worlds", [["worlds", "Placed worlds"], ["approx", "Worlds known only by square (deep zoom, hollow)"], ["labels", "Names"]]],
     ...(D.era ? [["Era: " + D.era.date, [["era", "The powers"], ["flash", "Flashpoints"]]]] : []),
     ...(D.public ? [] : [["Faults (out of game)", [["faults", `The data's own problems (${D.faults.length})`]]]])];
-  const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label"], grid: ["grid", "grid-label"], features: ["feature-label"],
+  const LAYER_IDS = { art: ["art"], regions: ["region-fill", "region-glow", "region-line", "region-label"], sectors: ["sector-fill", "sector-line", "sector-line-derived", "sector-label", "ghost-fill", "ghost-line"], grid: ["grid", "grid-label"], features: ["feature-label"],
     routes_super: ["route-super", "route-glow", "route-label"], routes_major: ["route-major", "route-glow", "route-label"], routes_minor: ["route-minor"], routes_secret: ["route-secret"],
     worlds: ["world-dot", "world-label"], approx: ["world-approx", "world-label-3"], labels: ["world-label", "world-label-3", "sector-label", "region-label", "route-label"], era: ["power-fill", "power-line", "power-label", "mark-ring", "beyond-label"], flash: ["flash-ring", "flash-label"], faults: ["fault-dot"] };
   function applyVis() {
