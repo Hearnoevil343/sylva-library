@@ -299,13 +299,13 @@
     const pad = 40, b = map.getBounds(), x0 = b.getWest() - 0.3, x1 = b.getEast() + 0.3, y0 = Math.min(b.getNorth(), b.getSouth()) - 0.3, y1 = Math.max(b.getNorth(), b.getSouth()) + 0.3;   // y grows down here: Leaflet's "north" is the larger y
     const boxes = [], cnt = { dots: 0, approx: 0, feat: 0, wl: 0, sl: 0, rl: 0, lanel: 0, grid: 0 }; window.GM.drawn = cnt;   // what this draw put on the canvas (the proof reads it)
     const free = (bx) => { for (const o of boxes) if (bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1]) return false; return true; };
-    const text = (s, x, y, { size: fs = 12, weight = 500, col = "#e5e7eb", halo = "rgba(3,5,10,.92)", align = "left", spacing = 0, italic = false, alpha = 1, upper = false, rot = 0, force = false, hw = 3.2, cat = null, serif = false, avoid = null } = {}) => {
+    const text = (s, x, y, { size: fs = 12, weight = 500, col = "#e5e7eb", halo = "rgba(3,5,10,.92)", align = "left", spacing = 0, italic = false, alpha = 1, upper = false, rot = 0, force = false, hw = 3.2, cat = null, serif = false, avoid = null, dry = false } = {}) => {
       if (!s) return false; const str = upper ? String(s).toUpperCase() : String(s);
       ctx.font = `${italic ? "italic " : ""}${weight} ${fs}px ${serif ? SERIF : FONT}`; if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
       const w = ctx.measureText(str).width, h = fs;
       let bx; if (rot) { const r = Math.max(w, h) / 2 + 2; bx = [x - r, y - r * 0.6, x + r, y + r * 0.6]; } else { const lx = align === "center" ? x - w / 2 : align === "right" ? x - w : x; bx = [lx - 2, y - h * 0.8, lx + w + 2, y + h * 0.35]; }
       if (bx[2] < -pad || bx[0] > size.x + pad || bx[3] < -pad || bx[1] > size.y + pad) return false;
-      if (!force && (!free(bx) || (avoid && avoid.some((o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])))) return false; boxes.push(bx);
+      if (!force && (!free(bx) || (avoid && avoid.some((o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])))) return false; if ("letterSpacing" in ctx && dry) ctx.letterSpacing = "0px"; if (dry) return bx; boxes.push(bx);
       ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.textAlign = rot ? "center" : align; ctx.textBaseline = "alphabetic";
       ctx.lineJoin = "round"; ctx.lineWidth = hw; ctx.strokeStyle = halo; ctx.strokeText(str, 0, 0); ctx.fillStyle = col; ctx.fillText(str, 0, 0); ctx.restore();
       if ("letterSpacing" in ctx) ctx.letterSpacing = "0px"; if (cat) cnt[cat]++; if (cat === "rl") (cnt.rb ||= []).push(bx); return true;
@@ -346,7 +346,45 @@
     // each region name at the first of its places that is free (its label point, then its candidates; the regions with the fewest places first:
     // point-feature label placement, Christensen, Marks and Shieber 1995): clear of the markers and the marked worlds, then of the markers only, then of
     // the names only (a power's name is the hard rule; a DOM marker lies OVER the canvas, so it is the softer rule's stronger half)
-    if (ON.rlabels && ra > 0.02) for (const r of [...D.regions].sort((a, b) => (a.c || []).length - (b.c || []).length)) { if (r.lx == null || (her && r.ur)) continue; let done = false; for (const soft of [mboxes.concat(sboxes), mboxes, null]) { for (const [lx, ly] of [[r.lx, r.ly], ...(r.c || [])]) { const p = cp(lx, ly); if (text(r.n, p.x, p.y, { size: Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), weight: 600, col: RING[r.n] || "#e2e8f0", align: "center", spacing: 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, cat: "rl", serif: true, avoid: soft })) { (cnt.rn ||= []).push(r.n); done = true; break; } } if (done) break; } }
+    // a SMALL region's name (4 places or fewer inside it at most: the Deep Core has 3) may stand just outside it when no place inside is free (Imhof 1975: the name of an area too small to hold it is set beside it;
+    // #4368, 2026-12-08 night: the Deep Core's name lay under a garrison marker at the opening view, its small region having no free place): after its own
+    // places, the places a line above and below its label point, then beside it, in screen pixels
+    const rfs = Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), NEAR = [[0, -(rfs + 6)], [0, rfs + 6], [0, -2 * (rfs + 6)], [0, 2 * (rfs + 6)], [-60, -(rfs + 6)], [60, -(rfs + 6)], [-60, rfs + 6], [60, rfs + 6]];
+    if (ON.rlabels && ra > 0.02) {
+      // THE REGION NAMES PLACED AS A SET, THEN DRAWN (point-feature label placement with a repair step: Christensen, Marks and Shieber, ACM ToG 14(3), 1995 -
+      // a greedy pass, then a label left without a clear place may move ONE placed neighbour to another of its candidates). Every region first takes its own
+      // places clear of the markers (and of the marked worlds, then not); a SMALL region (4 places or fewer: the Deep Core has 3) whose own places are taken
+      // then tries beside itself along its own line, above and below (Imhof 1975: the name of an area too small to hold it is set beside it); still blocked
+      // by one region's name, that region moves to another of its places if it has one clear (#4368, 2026-12-08 night: the Deep Core's name lay under a
+      // garrison marker at the opening view, the Imperium's name above it and the Core Worlds' below); what is still unplaced keeps its own places clear of
+      // the names only, as before
+      const O = { size: rfs, weight: 600, align: "center", spacing: 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, serif: true };
+      const hitB = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+      const own = (r) => [[r.lx, r.ly], ...(r.c || [])];
+      const near = (r, any = false) => { if (!any && (r.c || []).length > 4) return []; ctx.font = `600 ${rfs}px ${SERIF}`; const hw_ = (ctx.measureText(r.n.toUpperCase()).width + 3.2 * r.n.length) / 2 + 18; return [[-hw_, 0], [hw_, 0], [-hw_ / 2, 0], [hw_ / 2, 0], ...NEAR].map(([dx, dy]) => [r.lx, r.ly, dx, dy]); };
+      const chosen = new Map();
+      const taken = (except) => [...chosen].filter(([q]) => q !== except).map(([, c]) => c[2]);
+      const tryAt = (r, places, softs, extra) => { for (const soft of softs) for (const [lx, ly, ox = 0, oy = 0] of places) { const p = cp(lx, ly), x = p.x + ox, y = p.y + oy; const bx = text(r.n, x, y, { ...O, avoid: soft, dry: true }); if (bx && !extra.some((o) => hitB(bx, o))) return [x, y, bx]; } return null; };
+      const regs = [...D.regions].filter((r) => r.lx != null && !(her && r.ur)).sort((a, b) => (a.c || []).length - (b.c || []).length);
+      const SOFT = [mboxes.concat(sboxes), mboxes], left = [];
+      for (const r of regs) { const c = tryAt(r, own(r), SOFT, taken(null)); if (c) chosen.set(r, c); else left.push(r); }   // (a small region's places beside it tried here first pushed the Core Worlds' name under a marker: measured, taken back)
+      for (const r of left) {   // place by place, nearest first: free, or freed by moving ONE placed region that has another clear place
+        let c = null;
+        for (const pl of [...own(r), ...near(r)]) {
+          c = tryAt(r, [pl], SOFT, taken(null)); if (c) break;
+          const at = tryAt(r, [pl], [mboxes], []); if (!at) continue;
+          const by = [...chosen].filter(([q, cq]) => hitB(at[2], cq[2]));
+          if (by.length !== 1) continue;
+          const [q] = by[0]; const moved = tryAt(q, [...own(q), ...near(q, true)], SOFT, [...taken(q), at[2]]);   // the one it moves may step a line aside too
+          if (moved) { chosen.set(q, moved); c = at; break; }
+        }
+        if (c) chosen.set(r, c);
+      }
+      // still unplaced: the place clear of the names that covers the FEWEST markers (a placement cost, as Christensen, Marks and Shieber score candidates;
+      // seen 2026-12-08 on the live game's out-of-game copy, more garrisons in the core: the first place clear of names was under the garrison star)
+      for (const r of regs) if (!chosen.has(r)) { let best = null, bn = Infinity; for (const pl of [...own(r), ...near(r, true)]) { const c = tryAt(r, [pl], [null], taken(null)); if (!c) continue; const n = mboxes.filter((o) => hitB(c[2], o)).length * 10 + sboxes.filter((o) => hitB(c[2], o)).length; if (n < bn) { bn = n; best = c; } if (!n) break; } if (best) chosen.set(r, best); }
+      for (const [r, [x, y]] of chosen) if (text(r.n, x, y, { ...O, col: RING[r.n] || "#e2e8f0", cat: "rl", force: true })) (cnt.rn ||= []).push(r.n);
+    }
     cnt.seq.push("rl");
     if (ON.worlds) {
       // reserve the dots so no label lies over a world

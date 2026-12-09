@@ -1,21 +1,21 @@
 {
  "slug": "star-wars-sylva",
  "game": "star wars - Sylva",
- "save_version": 12375,
- "minutes": 1411670,
- "when": "6-Month 7-24 07:50",
+ "save_version": 12403,
+ "minutes": 1423519,
+ "when": "6-Month 7-32 13:19",
  "session": 84,
  "tool": "936a42f19f76",
- "record": "16169-7308fa24370228ce",
+ "record": "16225-eac1054b6b962461",
  "check": null,
- "built_at": "2026-12-09T03:08:13.482Z",
- "pages": 24841,
+ "built_at": "2026-12-09T04:18:17.419Z",
+ "pages": 24904,
  "counts": {
   "rules_files": 15,
   "rules_entries": 1102,
   "galaxy_map": {
-   "ms": 642,
-   "trace_ms": 156,
+   "ms": 1034,
+   "trace_ms": 150,
    "sectors": 496,
    "fogged": 5,
    "unknown_holder": 2,
@@ -23,7 +23,7 @@
    "ur_worlds": 43,
    "lanes": 11,
    "hers": 92,
-   "border": 111,
+   "border": 112,
    "sections": 21,
    "rival_maps": 16
   },
@@ -33,7 +33,7 @@
   "holdings_shown": 8,
   "holdings_withheld": 0,
   "fleet": {
-   "capitals": 955,
+   "capitals": 957,
    "classes": 9,
    "hard": 5,
    "hard_shown": 5,
@@ -54,15 +54,15 @@
   },
   "ships": 13,
   "ships_shown": 13,
-  "building": 31,
+  "building": 29,
   "garrison_grounds": 31,
   "garrison_men": 2021493,
-  "people": 460,
-  "people_shown": 456,
-  "works_open": 56,
-  "works_open_shown": 50,
-  "works_done": 576,
-  "works_done_shown": 574,
+  "people": 459,
+  "people_shown": 455,
+  "works_open": 52,
+  "works_open_shown": 46,
+  "works_done": 584,
+  "works_done_shown": 582,
   "ratings": 4,
   "accounts": 15,
   "earning_accounts": 1,
@@ -103,7 +103,7 @@
     "hard": 0
    },
    "faction.isard-s-thyferra-the-bacta-cartel": {
-    "seen": 32,
+    "seen": 31,
     "hard": 1
    },
    "faction.kaine-pentastar-alignment": {
@@ -127,7 +127,7 @@
     "hard": 0
    },
    "faction.rebel-alliance": {
-    "seen": 81,
+    "seen": 50,
     "hard": 0
    },
    "faction.sienar-fleet-systems": {
@@ -147,7 +147,7 @@
     "hard": 0
    },
    "faction.teradoc-greater-maldrood": {
-    "seen": 4,
+    "seen": 5,
     "hard": 0
    },
    "faction.the-benathy-kingdom": {
@@ -175,10 +175,10 @@
     "hard": 0
    }
   },
-  "orders_live": 370,
-  "orders_live_shown": 369,
-  "changes": 56,
-  "blanks": 236,
+  "orders_live": 375,
+  "orders_live_shown": 374,
+  "changes": 51,
+  "blanks": 238,
   "choices_swn": 75,
   "choices_buy": 67,
   "choices_purse": 0,
@@ -188,17 +188,17 @@
   "choices_actions": 14,
   "choices_owned": 14,
   "pc_accounts": 14,
-  "journal": 414,
-  "records": 2903,
-  "records_known": 2905,
+  "journal": 418,
+  "records": 2917,
+  "records_known": 2919,
   "census": {
    "kinds": 14,
-   "held": 13277,
-   "shown": 2903,
-   "withheld": 10374,
-   "why_said": "10,372 that she has not learned of; 2 whose name the gate withheld",
+   "held": 13326,
+   "shown": 2917,
+   "withheld": 10409,
+   "why_said": "10,407 that she has not learned of; 2 whose name the gate withheld",
    "why": {
-    "not_pc": 10372,
+    "not_pc": 10407,
     "name_gate": 2
    },
    "unlabelled": [],
@@ -240,8 +240,8 @@
      "why": ""
     },
     "item": {
-     "held": 169,
-     "shown": 153,
+     "held": 171,
+     "shown": 155,
      "withheld": 16,
      "why": "16 that she has not learned of"
     },
@@ -252,10 +252,10 @@
      "why": "6 that she has not learned of"
     },
     "clock": {
-     "held": 2390,
-     "shown": 444,
-     "withheld": 1946,
-     "why": "1,944 that she has not learned of; 2 whose name the gate withheld"
+     "held": 2410,
+     "shown": 447,
+     "withheld": 1963,
+     "why": "1,961 that she has not learned of; 2 whose name the gate withheld"
     },
     "thread": {
      "held": 27,
@@ -270,16 +270,16 @@
      "why": ""
     },
     "event": {
-     "held": 479,
+     "held": 486,
      "shown": 85,
-     "withheld": 394,
-     "why": "394 that she has not learned of"
+     "withheld": 401,
+     "why": "401 that she has not learned of"
     },
     "rumor": {
-     "held": 1331,
-     "shown": 977,
-     "withheld": 354,
-     "why": "354 that she has not learned of"
+     "held": 1351,
+     "shown": 986,
+     "withheld": 365,
+     "why": "365 that she has not learned of"
     },
     "front": {
      "held": 15,
@@ -296,13 +296,13 @@
    "galaxy_region": 9,
    "place": 231,
    "institution": 8,
-   "item": 153,
+   "item": 155,
    "project": 216,
-   "clock": 444,
+   "clock": 447,
    "thread": 22,
    "vow": 3,
    "event": 85,
-   "rumor": 977
+   "rumor": 986
   },
   "sheets": 563,
   "sheet_homes": {
@@ -321,23 +321,24 @@
    }
   },
   "links": {
-   "to_record": 4833,
+   "to_record": 4848,
    "to_pc": 105,
-   "elsewhere": 447,
-   "withheld": 3322,
-   "no_row": 301,
-   "dangling": 19,
+   "elsewhere": 450,
+   "withheld": 3351,
+   "no_row": 303,
+   "dangling": 20,
    "shapes": {
+    "clock": 1,
     "with_pc": 1,
     "front": 18
    },
    "no_row_kinds": {
     "order": 1,
-    "agreement": 300
+    "agreement": 302
    },
-   "elsewhere_kinds": "438 to order, 9 to agreement",
-   "no_row_said": "1 to order, 300 to agreement",
-   "dangling_said": "1 of the shape \"with_pc.\", 18 of the shape \"front.\""
+   "elsewhere_kinds": "441 to order, 9 to agreement",
+   "no_row_said": "1 to order, 302 to agreement",
+   "dangling_said": "1 of the shape \"clock.\", 1 of the shape \"with_pc.\", 18 of the shape \"front.\""
   },
   "lore_pages": 6352,
   "lore_entries": 6338,
@@ -346,22 +347,22 @@
   "chronicle_rows": 7415,
   "chronicle_in_game": 82,
   "howto_pages": 10,
-  "desk_in_world": 242,
-  "oog_gaps": 708,
+  "desk_in_world": 239,
+  "oog_gaps": 701,
   "oog_by_kind": {
-   "blank": 236,
+   "blank": 238,
    "treasury": 1,
-   "report": 7,
+   "report": 2,
    "ruling": 13,
-   "fault": 17,
-   "derived": 394,
+   "fault": 14,
+   "derived": 393,
    "sheet": 40
   },
   "oog_powers": 124,
-  "oog_powers_flagged": 12,
+  "oog_powers_flagged": 11,
   "screen": {
-   "read": 980,
-   "shown": 873,
+   "read": 976,
+   "shown": 869,
    "screened": 107,
    "by_pile": {
     "working": {
@@ -384,8 +385,8 @@
     },
     "desk": {
      "read": true,
-     "n": 462,
-     "shown": 455,
+     "n": 458,
+     "shown": 451,
      "screened": 7
     }
    },
@@ -445,7 +446,6 @@
     "desk:derived:npc.moff-dardano-raze",
     "desk:derived:npc.oda-prell",
     "desk:derived:npc.the-guardian-of-mount-tantiss",
-    "desk:derived:npc.yard-foreman-teshk-oloru",
     "desk:derived:npc.carnor-jax",
     "desk:derived:npc.admiral-fen-atarn",
     "desk:derived:npc.admiral-krememe-demeraderadeso",
@@ -810,11 +810,8 @@
     "desk:sheet:npc.tamm-vorrek-speaker-of-the-skakoan-guild",
     "desk:sheet:npc.captain-gavin-cravell",
     "desk:sheet:npc.captain-marik-gallan",
-    "desk:fault:faction.warlord-zsinj:NO_BOOKS",
-    "desk:fault:faction.compnor-the-commission-for-the-preservation-of-the-new-order:IDLE",
     "desk:fault:faction.council-head-mott-ivane-s-dominion:UNPLACED",
     "desk:fault:faction.council-head-rina-orlane-s-dominion:UNPLACED",
-    "desk:fault:faction.malfkla-yzu-s-free-company:IDLE",
     "desk:fault:faction.the-colonies-free-worlds:IDLE",
     "desk:fault:faction.the-geniseria-the-arkanis-sector-the-emperor-s-hidden-court-on-byss-s-base-of-influence-free-worlds:GOAL_ASKED",
     "desk:fault:faction.the-inner-rim-free-worlds:GOAL_ASKED",
@@ -1402,7 +1399,7 @@
     "clashes": 59,
     "after_front": 8,
     "after_events": 22,
-    "ledger_total": 431,
+    "ledger_total": 434,
     "ledger_shown": 30,
     "realm": false,
     "realm_wars": 0,
@@ -1418,7 +1415,7 @@
     "ran": true,
     "why": null,
     "rules": 8,
-    "findings": 7,
+    "findings": 8,
     "checked_zero": 0,
     "report": {
      "name": "2026-12-07-dnd-ai-dm-star-wars-sylva.md",
@@ -1430,21 +1427,21 @@
     "word": 4
    }
   },
-  "oog_book": 13277,
+  "oog_book": 13326,
   "oog_book_logs": {
-   "actor-turns.jsonl": 17572,
-   "agenda-moves.jsonl": 577,
+   "actor-turns.jsonl": 18010,
+   "agenda-moves.jsonl": 586,
    "leader-moves.jsonl": 124,
-   "ledger.jsonl": 2244,
-   "events.jsonl": 18217,
-   "war-ledger.json": 431
+   "ledger.jsonl": 2276,
+   "events.jsonl": 18772,
+   "war-ledger.json": 434
   },
   "oog_areas": {
    "map": {
-    "svg_chars": 295013,
+    "svg_chars": 295108,
     "drawn": 496,
     "unshaped": 0,
-    "no_holder": 50,
+    "no_holder": 49,
     "split": 41,
     "dots": 18,
     "holders": 13,
@@ -1475,9 +1472,9 @@
     "lanes_hidden": 4,
     "sectors": 496,
     "fogged": 5,
-    "ms": 858,
+    "ms": 1363,
     "holders": 85,
-    "fleets": 226,
+    "fleets": 195,
     "garrisons": 15
    },
    "oog": {
@@ -1489,7 +1486,7 @@
     "lanes_hidden": 0,
     "sectors": 496,
     "fogged": 0,
-    "ms": 765,
+    "ms": 1377,
     "holders": 116,
     "fleets": 80,
     "garrisons": 15
@@ -1501,7 +1498,7 @@
     "sectors": 496,
     "routes": 36
    },
-   "ms": 5433,
+   "ms": 8738,
    "rms_squares": 0.04
   },
   "house_rules": 74,
@@ -1511,16 +1508,16 @@
    "other_game": 25
   },
   "names_in_force": {
-   "said": 14235,
-   "pages": 1888,
+   "said": 14199,
+   "pages": 1886,
    "renamed": 8
   },
   "flags": {
-   "total": 211,
+   "total": 209,
    "classes": 26,
    "by_kind": {
     "situation": 162,
-    "fault": 49
+    "fault": 47
    }
   }
  },
