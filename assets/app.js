@@ -7,6 +7,14 @@
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
+  // PHONE-LIB (2026-12-11, his words "Can u fix the published library to be phone friendly"): on a narrow screen the areas fold behind a Menu button
+  // (the collapsed navigation bar of Bootstrap's navbar and Material's navigation drawer); the page's own row of pages scrolls sideways with its
+  // current page brought into view. On a wide screen the button is not shown and nothing changes.
+  var navt = $("header.top .navt");
+  if (navt) navt.addEventListener("click", function () { var top = $("header.top"); var open = !top.classList.contains("open"); top.classList.toggle("open", open); navt.setAttribute("aria-expanded", open ? "true" : "false"); });
+  var subOn = $("nav.subs a.on");
+  if (subOn && window.matchMedia && window.matchMedia("(max-width:700px)").matches) { var sn = subOn.parentNode; sn.scrollLeft = Math.max(0, subOn.offsetLeft - (sn.clientWidth - subOn.offsetWidth) / 2); }
+
   // when it was built (assets/stamp.js), in his own clock
   if (window.LIB_STAMP && $("#built")) {
     try {
@@ -131,7 +139,7 @@
       if (!all) continue;
       // a name that is the words, then a name holding them, then a mention; within each, people and powers before clocks and rumours
       var inTitle = words.every(function (w) { return t.indexOf(w) >= 0; });
-      var k = e[1] || "", kw = /^(Person|Companion|Her )/.test(k) ? 0 : /^(Power|Place|Item|Region|Ship|Sector|House|Realm)/.test(k) ? 0.2 : /Feat|Skill|class|Species|Rules|House rule|Guide|Equipment|Starship|Force|Lightsaber|Reference/i.test(k) ? 0.3 : 0.6;
+      var k = e[1] || "", kw = /^(Person|Companion|Her )/.test(k) ? 0 : /^(Power|Place|Item|Region|Ship|Sector|House\b(?! rule)|Realm)/.test(k) ? 0.2 : /Feat|Skill|class|Species|Rules|House rule|Guide|Equipment|Starship|Force|Lightsaber|Reference/i.test(k) ? 0.3 : 0.6;
       var score = (t === words.join(" ") ? 0 : inTitle ? 1 : 3) + kw;
       hits.push([score, e]);
     }

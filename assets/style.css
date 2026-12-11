@@ -200,6 +200,57 @@ footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--faint);fon
 @media (max-width:900px){.entity{grid-template-columns:1fr}.infobox{position:static}.figs{display:none}.abil{grid-template-columns:repeat(3,1fr)}.meter{grid-template-columns:110px 1fr 84px}}
 @media (max-width:600px){main{padding:12px}.hrow{flex-wrap:wrap}.search{flex:1 1 100%}.filter{min-width:0;width:100%}.tv{font-size:20px}.tiles{gap:12px 22px}.pgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.pc .pic,.pc .pic img{height:150px}.skills{columns:1}}
 @media print{header.top{position:static}}
+/* PHONE-LIB (2026-12-11; his words "Can u fix the published library to be phone friendly"). Measured before (plans/make-anything/phone-lib/before-*):
+   at 375 px the sticky header (two wrapped rows of tabs) held 362 to 644 px of an 812 px screen, nearly every link in it under 44 px tall, the
+   text 15 px, and a long chip or a 360 px grid column pushed the page wider than the screen. The fixes follow the published guides: tap targets
+   44 x 44 pt (Apple Human Interface Guidelines, "Layout") / 48 dp (Material Design, "Accessibility"); body text 16 px and inputs 16 px so iOS does
+   not zoom on focus (WebKit); the navigation folds behind a Menu button (Bootstrap navbar collapse; Material navigation drawer); a row of pages
+   too long for the screen scrolls sideways in its own strip (Material "chips" / scrollable tabs); a wide table scrolls in its own box (.tw).
+   Desktop is not touched: every rule but the grid minimums and the chip wrap is inside the 700 px query. */
+.navt{display:none}
+.chip{white-space:normal;max-width:100%}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.cols{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.gallery,.games{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.kinds{grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))}
+@media (max-width:700px){
+  html,body{font-size:16px}
+  .entity{grid-template-columns:minmax(0,1fr)}
+  header.top{position:static}
+  .hrow{flex-wrap:wrap;gap:8px 10px;padding:8px 12px}
+  .hrow img.me{width:40px;height:40px}
+  .hrow h1{font-size:17px}
+  .navt{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:64px;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+  header.top.open .navt{border-color:var(--accent);color:var(--accent)}
+  .search{flex:1 1 100%;order:5}
+  #q{font-size:16px;min-height:44px}
+  #qr{left:0;right:0;width:auto}
+  #qr a{min-height:44px;align-items:center}
+  nav.tabs{display:none;padding:0 8px 8px}
+  header.top.open nav.tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
+  nav.tabs a{display:flex;align-items:center;min-height:44px;padding:6px 10px;font-size:16px;white-space:normal;border-bottom:0;border-left:2px solid transparent}
+  nav.tabs a.on{border-left-color:var(--accent);border-bottom-color:transparent;background:var(--card)}
+  nav.subs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 12px;gap:6px}
+  nav.subs::-webkit-scrollbar{display:none}
+  nav.subs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;border-radius:22px;flex:none}
+  main{padding:12px 12px 60px}
+  h1.pt{font-size:22px}
+  .crumbs{font-size:14px}.crumbs a{display:inline-block;padding:10px 0}
+  .note{font-size:15px}.lead{font-size:16px}
+  .tbl{font-size:15px}.tbl td.nm{min-width:140px}
+  .vsw button,.chips button{min-height:44px;padding:0 14px;font-size:14px}
+  .filter{font-size:16px;min-height:44px}
+  details.entry>summary{min-height:44px}
+  details.entry>.eb{padding:2px 12px 12px 14px}
+  .kv{grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:6px 12px}
+  .meter{grid-template-columns:90px minmax(0,1fr) 70px;gap:8px}
+  .sheethead{flex-wrap:wrap}
+  .abil{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tiles{padding:12px 14px}.tile{min-width:0}
+  .rel a{padding:8px 12px}
+  pre,.bookpage{max-width:100%}
+}
 /* row LIBRARY-FLEETS: her ships' tags on the map, the squares short of cover */
 .mapov{position:relative;line-height:0}.mapov .mapimg{display:block}
 .mapov .pin{position:absolute;transform:translate(-50%,-50%);background:var(--cy);color:#071014;font:700 12px/1.6 system-ui,sans-serif;border-radius:10px;padding:0 7px;border:1px solid #071014;box-shadow:0 0 0 2px rgba(106,195,214,.35);text-decoration:none;z-index:2}

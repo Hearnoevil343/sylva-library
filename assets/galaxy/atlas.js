@@ -19,8 +19,14 @@
   const ON = Object.assign({ art: true, terr: true, sectors: true, regions: true, grid: true, worlds: true, approx: true, wlabels: true, slabels: true, rlabels: true,
     lsuper: true, lminor: true, lsecret: true, lur: true, ground: true, fleets: true, rfleets: true, garrisons: true, fronts: true, seats: true, yards: true, stations: true,
     features: true, tangle: true, pborders: true, plabels: true, urpowers: true, urareas: true, charted: true, findables: true }, saved && saved.on);
-  const ST = { art: saved && saved.art != null ? saved.art : 0.85, terr: saved && saved.terr != null ? saved.terr : 0.36 };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: ON, art: ST.art, terr: ST.terr, rel: [...ST.rel] })); } catch (e) { /* private mode */ } };
+  // READABILITY (2026-12-09, his go: "we need readability and everything else as well to be top notch"): the map opens with its panels folded (the map is
+  // the page; a panel opens on its button and stays as it was left), the galaxy's own art under it, and only the layers that read at that scale
+  const ST = { art: saved && saved.art != null ? saved.art : 0.85, terr: saved && saved.terr != null ? saved.terr : 0.36, which: (saved && saved.which) || null, layersOpen: !!(saved && saved.layersOpen), boxes: (saved && saved.boxes) || {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: ON, art: ST.art, terr: ST.terr, rel: [...ST.rel], which: ST.which, layersOpen: ST.layersOpen, boxes: ST.boxes })); } catch (e) { /* private mode */ } };
+  // SCALE-DEPENDENT DISPLAY (every web map styles by zoom - the OpenStreetMap and Mapbox styles' minzoom; Imhof 1975: a small-scale map shows less): out
+  // past FAR the map shows the regions, the powers and the great lanes; the sector outlines, the minor worlds, other powers' fleets, garrisons and sites
+  // come in as you zoom in (the opening view of the whole galaxy, about zoom -0.25 on a desktop and -1.25 on a phone, is past it)
+  const FAR = 0.75;
 
   // ------------------------------------------------------------------ the map
   const W = D.grid.cols, H = D.grid.rows;
@@ -59,6 +65,21 @@
     redraw: function () { this._now(); },
   });
   const cp = (x, y) => map.latLngToContainerPoint(ll(x, y));
+  // the boxes of what stands over the map (in the map container's pixels): the open panels and the top bar's controls. No name is set under them.
+  const PANELS = ["gm-index", "gm-index-low", "gm-layers", "gm-panel", "gm-banner", "gm-top", "gm-compass"];
+  const PL_GAP_X = 32, PL_GAP_Y = 2;   // 32: "ALDERAAN FREE WORLDS" and "HUTT SPACE" 20 px apart on one line still read as one run (2026-12-09 picture)
+  // the map's edge furniture (pixels from each edge): the grid's numbers down the left (about 24 px), its letters along the top (to about 76) and the
+  // foot (the letters and the scale, the last 44), the frame on the right. A name that must be read whole stands inside it.
+  const EDGE = { l: 28, t: 78, r: 10, b: 46 };   // the clear margin round a power's name (pixels): a region's name beside it reads as a second name, never one phrase
+  function panelBoxes() {
+    const cr = map.getContainer().getBoundingClientRect(), out = [];
+    for (const id of PANELS) {
+      const el = document.getElementById(id); if (!el || el.hidden) continue; const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden") continue;
+      // a container taller than what it holds (the index columns, the top bar's full width) counts by its children
+      for (const c of ["gm-index", "gm-index-low", "gm-top", "gm-compass"].includes(id) ? el.children : [el]) { const r = c.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }
+    }
+    return out;
+  }
 
   // ------------------------------------------------------------------ space: the stars and the glow of the disc (drawn, so the map is space with the art faded out)
   const stars = []; { let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 2600; i++) stars.push([-7 + rnd() * (W + 14), -6 + rnd() * (H + 12), rnd(), rnd()]); }
@@ -78,16 +99,20 @@
   // ------------------------------------------------------------------ the art: the picture registered to the grid by the affine fit
   const ArtLayer = L.Layer.extend({
     initialize: function (b) { this._b = b; },
-    onAdd: function (m) { const img = (this._img = L.DomUtil.create("img", "gm-art leaflet-zoom-animated")); img.alt = this._b.name; img.src = this._b.src; img.width = this._b.w; img.height = this._b.h; img.style.opacity = ST.art; if (this._b.clip) img.style.clipPath = `inset(${this._b.clip[1]}px ${this._b.w - this._b.clip[2]}px ${this._b.h - this._b.clip[3]}px ${this._b.clip[0]}px)`; m.getPane("art").appendChild(img); m.on("zoomanim", this._anim, this); m.on("viewreset zoom zoomend moveend", this._reset, this); this._reset(); },
+    onAdd: function (m) { const img = (this._img = L.DomUtil.create("img", "gm-art leaflet-zoom-animated")); img.alt = this._b.name; img.src = this._b.src; img.width = this._b.w; img.height = this._b.h; img.style.opacity = ST.art; if (this._b.own) img.classList.add("gm-own"); if (this._b.clip) img.style.clipPath = `inset(${this._b.clip[1]}px ${this._b.w - this._b.clip[2]}px ${this._b.h - this._b.clip[3]}px ${this._b.clip[0]}px)`; m.getPane("art").appendChild(img); m.on("zoomanim", this._anim, this); m.on("viewreset zoom zoomend moveend", this._reset, this); this._reset(); },
     onRemove: function (m) { L.DomUtil.remove(this._img); m.off("zoomanim", this._anim, this); m.off("viewreset zoom zoomend moveend", this._reset, this); },
     _mx: function (pt) { const b = this._b, c = b.corners, p0 = pt(c.tl), p1 = pt(c.tr), p2 = pt(c.bl); return `matrix(${(p1.x - p0.x) / b.w},${(p1.y - p0.y) / b.w},${(p2.x - p0.x) / b.h},${(p2.y - p0.y) / b.h},${p0.x},${p0.y})`; },
     _reset: function () { this._img.style.transform = this._mx((g) => this._map.latLngToLayerPoint(ll(g[0], g[1]))); },
     _anim: function (e) { this._img.style.transform = this._mx((g) => this._map._latLngToNewLayerPoint(ll(g[0], g[1]), e.zoom, e.center)); },
     setOpacity: function (o) { if (this._img) this._img.style.opacity = o * artFade(); },
   });
-  const art = D.base ? new ArtLayer(D.base) : null;
-  // past its own detail the picture is a blur (the DK poster is about 73 pixels a square: at zoom 3 one of its pixels is four of the screen's), so it fades out
-  // as the zoom passes 3 (to a quarter at 5.5); the slider sets the opacity it fades from
+  // THE ART: the galaxy's own (D.own_art: made here from numbers, tools/galaxy-base/art.py - it may go out where the DK poster may not) or, in the library
+  // only, the DK poster (D.base, laid on the grid by an affine fit); the map's own art first, the poster a choice in the Layers panel (MY ASSUMPTION)
+  const ARTS = { own: D.own_art ? { ...D.own_art, own: true } : null, dk: D.base || null };
+  if (!ARTS[ST.which]) ST.which = ARTS.own ? "own" : ARTS.dk ? "dk" : null;
+  let art = ST.which ? new ArtLayer(ARTS[ST.which]) : null;
+  // past its own detail the picture is a blur (the DK poster is about 73 pixels a square, the map's own art 76: at zoom 3 one of its pixels is four of the
+  // screen's), so it fades out as the zoom passes 3 (to a quarter at 5.5); the slider sets the opacity it fades from
   const artFade = () => { const Z = map.getZoom(); return Z <= 2 ? 1 : Math.max(0.15, 1 - ((Z - 2) / 2) * 0.85); };
 
   // ------------------------------------------------------------------ colours
@@ -132,7 +157,8 @@
     p.bindTooltip(() => "<b>" + esc(s.n || "A sector") + "</b>" + (s.n ? " sector" : "") + '<br><span style="color:#94a3b8">' + esc(s.h >= 0 ? D.holders[s.h].name : her ? "open ground, or no holder she knows of" : "no holder readable") + (s.q != null && D.rel.all[s.q] ? " &middot; " + esc(D.rel.all[s.q].name) : "") + "</span>", { sticky: true, className: "gm-tip", direction: "top", offset: [0, -8], opacity: 1 });
     p.addTo(terr); secLayers.push(p);
   });
-  const secStyle = (i) => ({ weight: ON.sectors ? 0.7 : 0, opacity: ON.sectors ? 0.45 : 0, color: "#e2e8f0", fillColor: fillOf(D.sectors[i]), fillOpacity: opOf(D.sectors[i]) });
+  const secOn = () => ON.sectors && map.getZoom() >= FAR;   // the sector outlines come in past FAR (out there the power borders and the fills say who holds what)
+  const secStyle = (i) => ({ weight: secOn() ? 0.7 : 0, opacity: secOn() ? 0.45 : 0, color: "#e2e8f0", fillColor: fillOf(D.sectors[i]), fillOpacity: opOf(D.sectors[i]) });
   const restyleSectors = () => secLayers.forEach((p, i) => p && p.setStyle(i === sel ? { weight: 2.6, opacity: 1, color: "#ffffff", fillColor: fillOf(D.sectors[i]), fillOpacity: ON.terr ? Math.min(0.85, opOf(D.sectors[i]) + 0.2) : 0.12 } : secStyle(i)));
   // the hatches (per power) and her ground's crystalline cells (the cracked-glass fill of his reference picture: a jittered lattice joined to its neighbours,
   // the look of a Voronoi/Delaunay net), as SVG patterns in the sectors' own SVG, sized in screen pixels so they read the same at every zoom
@@ -209,30 +235,55 @@
     if (G_.hers.length) { L.polygon(ringsLL(G_.hers), { renderer: R.over, fill: false, color: "#ff3b5c", weight: 7, opacity: 0.38, interactive: false, className: "gm-hers-glow" }).addTo(groundG); L.polygon(ringsLL(G_.hers), { renderer: R.over, fill: false, color: "#ffd0da", weight: 1.8, opacity: 1, interactive: false, className: "gm-hers" }).addTo(groundG); }
   }
 
-  // ------------------------------------------------------------------ the icons (one look a kind: the official maps' consistent iconography)
+  // ------------------------------------------------------------------ THE ICONS: ONE SYMBOL FAMILY (2026-12-09, his words: "now do the icon art")
+  // Two families, each built the way the trade builds its symbols:
+  //  - PLACES: a medallion - one dark disc, one 1.6-unit ring in the kind's colour, one simple glyph - on a 24-unit grid (the Mapbox Maki icon set's
+  //    method: one grid, one stroke weight, a silhouette a glance reads; size by importance, Bertin's visual variables: a capital 24 px, a yard 20, a
+  //    station, a site or a nebula 18).
+  //  - FORCES: the military map's frames (NATO APP-6(D) / MIL-STD-2525D, "standard identity"): the FRAME'S SHAPE and colour say whose it is to her side -
+  //    friend a circle (at sea and in space) or a rectangle (on the ground), cyan; hostile a diamond, red; neutral a square, green; unknown a quatrefoil,
+  //    yellow - so a fleet reads as friend or foe without its colour (a colour-blind reader, a grey print); inside, the unit's glyph in black (a ship's
+  //    wedge, the infantry's cross); under a garrison short of men, the condition bar in red (2525D's operational-condition amplifier).
+  const AFF = { friend: "#80e0ff", hostile: "#ff8080", neutral: "#aaffaa", unknown: "#ffff80" };   // 2525D's light fills (RGB 128,224,255 / 255,128,128 / 170,255,170 / 255,255,128)
+  // a power's standing to her, from its relation group (src/galaxy-layer.js REL_GROUPS): her side, its holdings and its allies friend; at war hostile;
+  // the uncharted unknown; every other power neutral (the Republic, the Old Empire, the Hutts, the neutral: not at war with her by the record's groups)
+  const AFF_OF_REL = { core: "friend", expansion: "friend", protectorate: "friend", ally: "friend", ally_other: "friend", war: "hostile", unknown: "unknown" };
+  const affOf = (side) => (side === "her" ? "friend" : D.holders[side] ? AFF_OF_REL[D.holders[side].rel] || "neutral" : "unknown");
+  const INK = "#0b1220";
+  const FRAME = {
+    friend: (c, land) => (land ? '<rect x="-10.5" y="-7.5" width="21" height="15" rx="1" fill="' + c + '" stroke="' + INK + '" stroke-width="1.3"/>' : '<circle r="9.8" fill="' + c + '" stroke="' + INK + '" stroke-width="1.3"/>'),
+    hostile: (c) => '<path d="M0-11.5L11.5 0 0 11.5-11.5 0Z" fill="' + c + '" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>',
+    neutral: (c) => '<rect x="-9" y="-9" width="18" height="18" fill="' + c + '" stroke="' + INK + '" stroke-width="1.3"/>',
+    // the quatrefoil: four lobes of radius 4.8 centred on the axes, meeting at the four corners (+-4.8, +-4.8)
+    unknown: (c) => '<path d="M-4.8-4.8A4.8 4.8 0 0 1 4.8-4.8 4.8 4.8 0 0 1 4.8 4.8 4.8 4.8 0 0 1-4.8 4.8 4.8 4.8 0 0 1-4.8-4.8Z" fill="' + c + '" stroke="' + INK + '" stroke-width="1.3" stroke-linejoin="round"/>',
+  };
+  const STAR = "M0-6.6L1.9-2.1 6.6-1.9 2.9 1.1 4.2 5.8 0 3.1-4.2 5.8-2.9 1.1-6.6-1.9-1.9-2.1Z";
+  const medal = (ring, glyph, px) => `<svg width="${px}" height="${px}" viewBox="-12 -12 24 24"><circle r="10.6" fill="rgba(7,10,19,.92)" stroke="${ring}" stroke-width="1.6"/><circle r="8.4" fill="none" stroke="${ring}" stroke-opacity=".28" stroke-width=".8"/>${glyph}</svg>`;
   const ICO = {
-    seat: (c = "#fde68a") => `<svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9.5" fill="rgba(9,13,24,.85)" stroke="${c}" stroke-width="1.5"/><path d="M0-6.5L1.9-2 6.6-1.9 2.9 1 4.2 5.6 0 3 -4.2 5.6 -2.9 1 -6.6-1.9 -1.9-2Z" fill="${c}"/></svg>`,
-    yard: () => `<svg width="20" height="20" viewBox="-10 -10 20 20"><g fill="#94e2ff" stroke="#0b1220" stroke-width=".8"><path d="M-1.6-9h3.2l.6 2.6 2.2.9 2.3-1.4 2.3 2.3-1.4 2.3.9 2.2 2.6.6v3.2l-2.6.6-.9 2.2 1.4 2.3-2.3 2.3-2.3-1.4-2.2.9-.6 2.6h-3.2l-.6-2.6-2.2-.9-2.3 1.4-2.3-2.3 1.4-2.3-.9-2.2-2.6-.6v-3.2l2.6-.6.9-2.2-1.4-2.3 2.3-2.3 2.3 1.4 2.2-.9z" transform="scale(.82)"/></g><circle r="2.6" fill="#0b1220"/></svg>`,
-    station: () => `<svg width="18" height="18" viewBox="-9 -9 18 18"><path d="M0-7.5L6.5-3.75V3.75L0 7.5-6.5 3.75V-3.75Z" fill="rgba(9,13,24,.85)" stroke="#a7f3d0" stroke-width="1.6"/><circle r="2" fill="#a7f3d0"/></svg>`,
-    garrison: (c) => `<svg width="18" height="20" viewBox="-9 -10 18 20"><path d="M0-8.5L7.5-5.5V0C7.5 5 4 7.6 0 9 -4 7.6 -7.5 5 -7.5 0V-5.5Z" fill="rgba(9,13,24,.88)" stroke="${c}" stroke-width="1.7"/><path d="M-3.5 0h7M0-3.5v7" stroke="${c}" stroke-width="1.6"/></svg>`,
-    fleet: (c) => `<svg width="20" height="16" viewBox="-10 -8 20 16"><path d="M-8 6L0-6 8 6 0 2Z" fill="${c}" stroke="#0b1220" stroke-width="1.1" stroke-linejoin="round"/></svg>`,
+    // places
+    seat: (c = "#fbbf24", px = 24) => medal(c, `<path d="${STAR}" fill="${c}"/>`, px),
+    yard: (px = 20) => medal("#7dd3fc", '<g fill="none" stroke="#e0f2fe" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-7 0.5v3.6h14V0.5"/><path d="M4.6-0.6V-6.4H1"/></g><path d="M-5.6-0.6h8.6l-2-3.2h-4.6Z" fill="#e0f2fe"/>', px),   // a hull in its dock, the crane over it
+    station: (px = 18) => medal("#6ee7b7", '<circle r="5.2" fill="none" stroke="#d1fae5" stroke-width="1.5"/><path d="M0-5.2V5.2M-5.2 0H5.2" stroke="#d1fae5" stroke-width="1"/><circle r="1.9" fill="#d1fae5"/>', px),   // a ring station and its spokes
+    find: (px = 18) => medal("#f59e0b", '<path d="M-2.6-3.3A2.8 2.8 0 1 1 1.4-.8C.4-.3 0 .3 0 1.4v.5" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-linecap="round"/><circle cy="4.6" r="1.15" fill="#fde68a"/>', px),   // a site still to be found
+    feature: (px = 18) => medal("#c4b5fd", '<path d="M0 0C2.6-.8 3.4 2.6.8 4.2-2.6 5.8-6 1.6-4.3-1.6-2.6-5.8 3.4-6.6 5.9-3.3" fill="none" stroke="#ede9fe" stroke-width="1.5" stroke-linecap="round"/>', px),   // a nebula's swirl
+    inst: (k, px = 20) => `<svg width="${px}" height="${px}" viewBox="-12 -12 24 24" style="vertical-align:-4px;color:#ffd0da"><circle r="10.6" fill="rgba(60,8,22,.94)" stroke="#ff8fa3" stroke-width="1.6"/><g transform="scale(.52)">${D.emblems[k === "yard" ? "shield" : "crest"] || ""}</g></svg>`,   // her installation: her emblem in her medallion
+    // forces
+    fleet: (aff = "friend", px = 20) => { const a = AFF[aff] ? aff : "neutral"; return `<svg width="${px}" height="${px}" viewBox="-12 -12 24 24">${FRAME[a](AFF[a])}<path d="M-5.6 3.4L0-5 5.6 3.4 0 1.6Z" fill="${INK}"/></svg>`; },   // a ship's wedge in its frame
+    garrison: (short = false, px = 22) => `<svg width="${px}" height="${px}" viewBox="-12 -12 24 24">${FRAME.friend(AFF.friend, true)}<path d="M-10.5-7.5L10.5 7.5M-10.5 7.5L10.5-7.5" stroke="${INK}" stroke-width="1.3"/>${short ? '<rect x="-10.5" y="9" width="21" height="2.8" fill="#ef4444" stroke="' + INK + '" stroke-width=".6"/>' : ""}</svg>`,   // her infantry: the rectangle and its cross; red bar = short
     front: (r = 22) => `<svg width="${2 * r}" height="${2 * r}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}"><circle r="${r - 2}" fill="rgba(239,68,68,.12)" stroke="#f87171" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M${-r + 3} 0h6M${r - 9} 0h6M0 ${-r + 3}v6M0 ${r - 9}v6" stroke="#fca5a5" stroke-width="1.6"/></svg>`,
     frontKey: () => `<svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="9" fill="rgba(239,68,68,.15)" stroke="#f87171" stroke-width="1.4" stroke-dasharray="4 2.5"/><path d="M-10 0h4M6 0h4M0-10v4M0 6v4" stroke="#fca5a5" stroke-width="1.4"/></svg>`,
-    find: () => `<svg width="20" height="20" viewBox="-10 -10 20 20"><path d="M0-8.5L6 0 0 8.5-6 0Z" fill="rgba(9,13,24,.85)" stroke="#fbbf24" stroke-width="1.6"/><path d="M0-3.5L2.3 0 0 3.5-2.3 0Z" fill="#fbbf24"/></svg>`,
-    inst: (k) => '<svg width="18" height="18" viewBox="-12 -12 24 24" style="vertical-align:-4px;color:#ffd0da"><path d="M0-11.5L11.5 0 0 11.5-11.5 0Z" fill="rgba(127,17,40,.9)" stroke="#ff8fa3" stroke-width="1.3"/><g transform="scale(.55)">' + (D.emblems[k === "yard" ? "shield" : "crest"] || "") + "</g></svg>",
-    feature: () => `<svg width="22" height="22" viewBox="-11 -11 22 22"><path d="M0 0C3-1 4 3 1 5-3 7-7 2-5-2-3-7 4-8 7-4" fill="none" stroke="#d8b4fe" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   };
   const icon = (html, w, h, cls = "") => L.divIcon({ html, className: `gm-ico ${cls}`, iconSize: [w, h], iconAnchor: [w / 2, h / 2] });
   const iconsG = { seats: L.layerGroup(), yards: L.layerGroup(), stations: L.layerGroup(), fleets: L.layerGroup(), garrisons: L.layerGroup(), fronts: L.layerGroup(), findables: L.layerGroup(), features: L.layerGroup(), urareas: L.layerGroup() };
   const mk = (x, y, ic, tip, onClick, group, zIdx = 0) => { const m = L.marker(ll(x, y), { icon: ic, pane: "icons", zIndexOffset: zIdx, keyboard: false, riseOnHover: true }); if (tip) m.bindTooltip(tip, { className: "gm-tip", direction: "top", offset: [0, -10], opacity: 1 }); if (onClick) m.on("click", onClick); m.addTo(group); return m; };
   D.worlds.forEach((w, i) => {
     const f = w[3];
-    if (f & 8) mk(w[1], w[2], icon(ICO.seat(), 22, 22), `<b>${esc(w[0])}</b><br>${esc(w[8] || "a seat of power")}`, () => showWorld(i), iconsG.seats, 300);
-    else if (f & 16) mk(w[1], w[2], icon(ICO.yard(), 20, 20), `<b>${esc(w[0])}</b><br>${esc(w[8] || "shipyards")}`, () => showWorld(i), iconsG.yards, 200);
-    if (f & 32 && !(f & 8)) mk(w[1], w[2], icon(ICO.station(), 18, 18), `<b>${esc(w[0])}</b><br>a station`, () => showWorld(i), iconsG.stations, 100);
+    if (f & 8) mk(w[1], w[2], icon(ICO.seat(), 24, 24, "gm-k-seat"), `<b>${esc(w[0])}</b><br>${esc(w[8] || "a seat of power")}`, () => showWorld(i), iconsG.seats, 300);
+    else if (f & 16) mk(w[1], w[2], icon(ICO.yard(), 20, 20, "gm-k-yard"), `<b>${esc(w[0])}</b><br>${esc(w[8] || "shipyards")}`, () => showWorld(i), iconsG.yards, 200);
+    if (f & 32 && !(f & 8)) mk(w[1], w[2], icon(ICO.station(), 18, 18, "gm-k-station"), `<b>${esc(w[0])}</b><br>a station`, () => showWorld(i), iconsG.stations, 100);
   });
-  (D.assets && D.assets.installations || []).forEach((x) => mk(x.x, x.y, icon(ICO.inst(x.kind), 22, 22), "<b>" + esc(x.n) + "</b><br>her " + esc(x.kind) + " &middot; " + esc(x.sq), null, iconsG.seats, 320));
-  const sideCol = (s) => (s === "her" ? "#ff4f9a" : holderCol(s));
+  (D.assets && D.assets.installations || []).forEach((x) => mk(x.x, x.y, icon(ICO.inst(x.kind), 20, 20, "gm-k-inst"), "<b>" + esc(x.n) + "</b><br>her " + esc(x.kind) + " &middot; " + esc(x.sq), null, iconsG.seats, 320));
+  const sideCol = (s) => AFF[affOf(s)];   // a fleet's badge in its frame's colour (its standing to her: APP-6)
   // fleets at one place are stacked side by side (the official maps' fleet badges)
   // THE FLEETS, CLUSTERED BY ZOOM (the marker-clustering of Leaflet.markercluster and of the official interactive maps: greedy grid-free clustering in screen
   // space, a badge per group carrying its count and its ships; past zoom 3.5 every fleet stands alone, side by side where several share a place)
@@ -241,19 +292,19 @@
   function renderFleets() {
     iconsG.fleets.clearLayers(); const Z = z();
     // her fleets and the others' (the fleets her agents see; out of game, every power's) are two toggles
-    const pts = D.fleets.map((f, i) => ({ i, f, p: cp(f.x, f.y) })).filter((x) => (x.f.side === "her" ? ON.fleets : ON.rfleets));
+    const pts = D.fleets.map((f, i) => ({ i, f, p: cp(f.x, f.y) })).filter((x) => (x.f.side === "her" ? ON.fleets : ON.rfleets && Z >= FAR));   // others' fleets past FAR only
     window.GM.fleetCount = { her: pts.filter((x) => x.f.side === "her").length, other: pts.filter((x) => x.f.side !== "her").length };
     if (Z >= 3.5) {
       const atPlace = new Map();
       for (const { i, f } of pts) {
         const k = `${f.x.toFixed(2)},${f.y.toFixed(2)}`; const n = atPlace.get(k) || 0; atPlace.set(k, n + 1);
         const c = sideCol(f.side), lab = f.k ? fleetLab(f.k) : "";
-        const html = `<div class="gm-fleet" style="color:${c};transform:translate(${n * 26}px,${-n * 2}px)">${ICO.fleet(c)}${lab ? `<b>${f.moving ? "&rarr;" : ""}${esc(lab)}</b>` : ""}</div>`;
-        mk(f.x, f.y, L.divIcon({ html, className: "gm-ico", iconSize: [46, 16], iconAnchor: [10, 8] }), fleetTip(f), () => showFleet(i), iconsG.fleets, 500);
+        const html = `<div class="gm-fleet" data-side="${f.side}" data-aff="${affOf(f.side)}" style="color:${c};transform:translate(${n * 46}px,0)">${ICO.fleet(affOf(f.side))}${lab ? `<b>${f.moving ? "&rarr;" : ""}${esc(lab)}</b>` : ""}</div>`;
+        mk(f.x, f.y, L.divIcon({ html, className: "gm-ico gm-k-fleet", iconSize: [46, 20], iconAnchor: [10, 10] }), fleetTip(f), () => showFleet(i), iconsG.fleets, 500);
       }
       return;
     }
-    const R_ = Z < 0.5 ? 80 : Z < 1.5 ? 95 : Z < 2.5 ? 64 : 44, used = new Uint8Array(pts.length);   // pixels: about two squares far out, one in the middle
+    const R_ = Z < 0.5 ? 120 : Z < 1.5 ? 95 : Z < 2.5 ? 64 : 44, used = new Uint8Array(pts.length);   // pixels: about three and a half squares at the whole galaxy (80 left seven badges in the core over the region names, 2026-12-09), one in the middle
     // her fleets seed the groups first (so a group with any of hers is hers), then the rest
     const ord = pts.map((x, k) => k).sort((a, b) => (pts[a].f.side === "her" ? 0 : 1) - (pts[b].f.side === "her" ? 0 : 1) || pts[b].f.k - pts[a].f.k);
     for (const k of ord) {
@@ -262,30 +313,37 @@
       const hers = g.filter((x) => x.f.side === "her"), ships = g.reduce((a, x) => a + (x.f.k || 0), 0);
       const lead = hers.length ? "her" : g[0].f.side, c = sideCol(lead);
       const cx = g.reduce((a, x) => a + x.f.x, 0) / g.length, cy = g.reduce((a, x) => a + x.f.y, 0) / g.length;
-      if (g.length === 1) { const f = g[0].f; mk(f.x, f.y, L.divIcon({ html: `<div class="gm-fleet" style="color:${c}">${ICO.fleet(c)}${f.k ? `<b>${esc(fleetLab(f.k))}</b>` : ""}</div>`, className: "gm-ico", iconSize: [46, 16], iconAnchor: [10, 8] }), fleetTip(f), () => showFleet(g[0].i), iconsG.fleets, 500); continue; }
+      if (g.length === 1) { const f = g[0].f; mk(f.x, f.y, L.divIcon({ html: `<div class="gm-fleet" data-side="${f.side}" data-aff="${affOf(f.side)}" style="color:${c}">${ICO.fleet(affOf(f.side))}${f.k ? `<b>${esc(fleetLab(f.k))}</b>` : ""}</div>`, className: "gm-ico gm-k-fleet", iconSize: [46, 20], iconAnchor: [10, 10] }), fleetTip(f), () => showFleet(g[0].i), iconsG.fleets, 500); continue; }
       const others = g.length - hers.length;
-      const html = `<div class="gm-fleet gm-cluster" style="color:${c}">${ICO.fleet(c)}<b>${hers.length ? `${hers.length}${others ? `<span style="color:#cbd5e1">+${others}</span>` : ""}` : g.length} &middot; ${esc(fleetLab(ships))}</b></div>`;
+      // the badge in words a stranger reads ("21 fleets"; the ships and whose are in its tooltip): "20+1 · 519" read as a code (2026-12-09)
+      const html = `<div class="gm-fleet gm-cluster" data-side="${lead}" data-aff="${affOf(lead)}" style="color:${c}">${ICO.fleet(affOf(lead))}<b>${g.length} fleets</b></div>`;
       const tip = `<b>${g.length} fleets here</b>${hers.length ? ` (${hers.length} hers)` : ""}, ${ships.toLocaleString()} ships<br>${g.slice(0, 8).map((x) => `<span style="color:${sideCol(x.f.side)}">&#9650;</span> ${esc(x.f.n)} ${x.f.k ? `(${x.f.k})` : ""}`).join("<br>")}${g.length > 8 ? `<br>and ${g.length - 8} more` : ""}<br><span style="color:#94a3b8">click to zoom in</span>`;
-      mk(cx, cy, L.divIcon({ html, className: "gm-ico", iconSize: [70, 16], iconAnchor: [10, 8] }), tip, () => map.flyToBounds(L.latLngBounds(g.map((x) => ll(x.f.x, x.f.y))).pad(0.4), { maxZoom: Math.max(z() + 1.5, 3.75), duration: 0.6 }), iconsG.fleets, 500);
+      mk(cx, cy, L.divIcon({ html, className: "gm-ico gm-k-fleet", iconSize: [70, 20], iconAnchor: [10, 10] }), tip, () => map.flyToBounds(L.latLngBounds(g.map((x) => ll(x.f.x, x.f.y))).pad(0.4), { maxZoom: Math.max(z() + 1.5, 3.75), duration: 0.6 }), iconsG.fleets, 500);
     }
   }
   map.on("zoomend", renderFleets);   // drawn first once the view is set (below)
-  D.garrisons.forEach((g) => mk(g.x, g.y, icon(ICO.garrison(g.short > 0 ? "#f87171" : "#fcd34d"), 18, 20), `<b>${esc(g.n)}</b><br>${g.have.toLocaleString()} men${g.need ? ` of ${g.need.toLocaleString()} asked` : ""}${g.short > 0 ? `, <span style="color:#fca5a5">${g.short.toLocaleString()} short</span>` : ""}`, g.href ? () => { location.href = g.href; } : null, iconsG.garrisons, 400));
+  D.garrisons.forEach((g) => mk(g.x, g.y, icon(ICO.garrison(g.short > 0), 22, 22, "gm-k-garrison"), `<b>${esc(g.n)}</b><br>${g.have.toLocaleString()} men${g.need ? ` of ${g.need.toLocaleString()} asked` : ""}${g.short > 0 ? `, <span style="color:#fca5a5">${g.short.toLocaleString()} short</span>` : ""}`, g.href ? () => { location.href = g.href; } : null, iconsG.garrisons, 400));
   // a front: a ring round the place where a strike or a raid is under way (under the fleet badges, never over them)
-  D.fronts.forEach((f) => mk(f.x, f.y, icon(ICO.front(), 44, 44, "gm-front"), `<b>A front</b><br>${esc(f.what)}`, null, iconsG.fronts, -200));
-  (D.findables || []).forEach((x) => mk(x.x, x.y, icon(ICO.find(), 20, 20), `<b>${esc(x.n)}</b> (${esc(x.kind)})<br>${esc(x.world)}: ${esc(x.state)}<br><span style="color:#94a3b8">${esc(x.what)}</span>`, null, iconsG.findables, 350));
-  (D.features || []).forEach((x) => mk(x.x, x.y, icon(ICO.feature(), 22, 22), `<b>${esc(x.n)}</b><br>${esc(x.kind)}`, null, iconsG.features, 50));
+  // the ring sized to the zoom: at the whole galaxy a square is 34 px, and a 44 px ring covered more than its square and the names beside it (2026-12-09)
+  const frontR = () => (z() < FAR ? 15 : 22);
+  const frontMs = D.fronts.map((f) => mk(f.x, f.y, icon(ICO.front(22), 44, 44, "gm-front gm-k-front"), `<b>A front</b><br>${esc(f.what)}`, null, iconsG.fronts, -200));
+  let frontAt = 22; const sizeFronts = () => { const r = frontR(); if (r === frontAt) return; frontAt = r; for (const m of frontMs) m.setIcon(icon(ICO.front(r), 2 * r, 2 * r, "gm-front gm-k-front")); };
+  (D.findables || []).forEach((x) => mk(x.x, x.y, icon(ICO.find(), 18, 18, "gm-k-site"), `<b>${esc(x.n)}</b> (${esc(x.kind)})<br>${esc(x.world)}: ${esc(x.state)}<br><span style="color:#94a3b8">${esc(x.what)}</span>`, null, iconsG.findables, 350));
+  (D.features || []).forEach((x) => mk(x.x, x.y, icon(ICO.feature(), 18, 18, "gm-k-feature"), `<b>${esc(x.n)}</b><br>${esc(x.kind)}`, null, iconsG.features, 50));
   (D.areas || []).forEach((a) => mk(a.x, a.y, L.divIcon({ html: `<div style="font:italic 600 12px var(--font);color:#c4b5fd;white-space:nowrap;letter-spacing:.06em;text-shadow:0 0 3px #000,0 0 6px #000">${esc(a.n)}</div>`, className: "", iconSize: [0, 0], iconAnchor: [0, 0] }), `<b>${esc(a.n)}</b><br>${esc(a.kind)}${a.how === "DERIVED" ? " (placed DERIVED)" : ""}`, null, iconsG.urareas, 0));
 
   // ------------------------------------------------------------------ the worlds and every label, on one canvas
   // the priority of a world: a seat, a lane hub, one of her record's, a yard first; then a world with a lore page; then a positioned one; then one set in its square
   const tierOf = (f) => (f & (8 | 256 | 4 | 16) ? 0 : f & 2 ? 1 : f & 1 ? 3 : 2);
   const order = D.worlds.map((w, i) => i).sort((a, b) => tierOf(D.worlds[a][3]) - tierOf(D.worlds[b][3]) || D.worlds[a][0].localeCompare(D.worlds[b][0]));
-  const DOT_Z = [-1.5, -0.25, 0.75, 1.75], LAB_Z = [0.25, 1.75, 2.75, 3.75];
+  // the zoom a tier's dots come in at: the marked worlds always; a world with a lore page past FAR, a positioned one at 1.5, one set in its square at 2.25
+  // (was -0.25 / 0.75 / 1.75: the opening view drew about 700 dots over the powers' colours)
+  const DOT_Z = [-1.5, FAR, 1.5, 2.25], LAB_Z = [0.25, 1.75, 2.75, 3.75];
   const urCol = new Map((D.urHeld || []).map(([w, p]) => [w, D.urPowers[p]]));
   // the spatial grid of the worlds (0.25 of a square a cell) for the hit test
   const GRID = new Map(); D.worlds.forEach((w, i) => { const k = `${Math.floor(w[1] * 4)},${Math.floor(w[2] * 4)}`; (GRID.get(k) || GRID.set(k, []).get(k)).push(i); });
-  const shown = (i) => { const f = D.worlds[i][3]; if (!ON.worlds) return false; if (f & 1 && !ON.approx) return false; return z() >= DOT_Z[tierOf(f)]; };
+  const farMark = (f) => !!(f & (8 | 256 | 16));   // out past FAR, of the marked worlds only a seat, a lane hub or a yard (her record's ring comes in past FAR: 318 dots at the opening view, 2026-12-09)
+  const shown = (i) => { const f = D.worlds[i][3]; if (!ON.worlds) return false; if (f & 1 && !ON.approx) return false; if (z() < FAR && tierOf(f) === 0 && !farMark(f)) return false; return z() >= DOT_Z[tierOf(f)]; };
   function hitWorld(pt, rad = 9) {
     const g = map.containerPointToLatLng(pt), k = map.getZoomScale(z(), 0) * S, r = rad / k; let best = -1, bd = rad * rad;
     for (let gx = Math.floor((g.lng - r) * 4); gx <= Math.floor((g.lng + r) * 4); gx++) for (let gy = Math.floor((g.lat - r) * 4); gy <= Math.floor((g.lat + r) * 4); gy++) for (const i of GRID.get(`${gx},${gy}`) || []) { if (!shown(i)) continue; const p = cp(D.worlds[i][1], D.worlds[i][2]); const d = (p.x - pt.x) ** 2 + (p.y - pt.y) ** 2; if (d < bd) { bd = d; best = i; } }
@@ -299,12 +357,15 @@
     const pad = 40, b = map.getBounds(), x0 = b.getWest() - 0.3, x1 = b.getEast() + 0.3, y0 = Math.min(b.getNorth(), b.getSouth()) - 0.3, y1 = Math.max(b.getNorth(), b.getSouth()) + 0.3;   // y grows down here: Leaflet's "north" is the larger y
     const boxes = [], cnt = { dots: 0, approx: 0, feat: 0, wl: 0, sl: 0, rl: 0, lanel: 0, grid: 0 }; window.GM.drawn = cnt;   // what this draw put on the canvas (the proof reads it)
     const free = (bx) => { for (const o of boxes) if (bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1]) return false; return true; };
-    const text = (s, x, y, { size: fs = 12, weight = 500, col = "#e5e7eb", halo = "rgba(3,5,10,.92)", align = "left", spacing = 0, italic = false, alpha = 1, upper = false, rot = 0, force = false, hw = 3.2, cat = null, serif = false, avoid = null, dry = false } = {}) => {
+    const text = (s, x, y, { size: fs = 12, weight = 500, col = "#e5e7eb", halo = "rgba(3,5,10,.92)", align = "left", spacing = 0, italic = false, alpha = 1, upper = false, rot = 0, force = false, hw = 3.2, cat = null, serif = false, avoid = null, dry = false, inside = false } = {}) => {
       if (!s) return false; const str = upper ? String(s).toUpperCase() : String(s);
       ctx.font = `${italic ? "italic " : ""}${weight} ${fs}px ${serif ? SERIF : FONT}`; if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
       const w = ctx.measureText(str).width, h = fs;
       let bx; if (rot) { const r = Math.max(w, h) / 2 + 2; bx = [x - r, y - r * 0.6, x + r, y + r * 0.6]; } else { const lx = align === "center" ? x - w / 2 : align === "right" ? x - w : x; bx = [lx - 2, y - h * 0.8, lx + w + 2, y + h * 0.35]; }
       if (bx[2] < -pad || bx[0] > size.x + pad || bx[3] < -pad || bx[1] > size.y + pad) return false;
+      // a name that must be read whole (a region's) stands wholly in the view: half a name at the edge is a fault (2026-12-09, the phone view: "OLONIES",
+      // "EEP CORE" cut by the screen's edge)
+      if (inside && (bx[0] < EDGE.l || bx[1] < EDGE.t || bx[2] > size.x - EDGE.r || bx[3] > size.y - EDGE.b)) return false;
       if (!force && (!free(bx) || (avoid && avoid.some((o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])))) return false; if ("letterSpacing" in ctx && dry) ctx.letterSpacing = "0px"; if (dry) return bx; boxes.push(bx);
       ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.textAlign = rot ? "center" : align; ctx.textBaseline = "alphabetic";
       ctx.lineJoin = "round"; ctx.lineWidth = hw; ctx.strokeStyle = halo; ctx.strokeText(str, 0, 0); ctx.fillStyle = col; ctx.fillText(str, 0, 0); ctx.restore();
@@ -315,10 +376,13 @@
     // the region names (far out), large, spaced, faded in as the sectors take over
     const ra = Math.max(0, Math.min(1, (2.25 - Z) / 1.25));
     // the power names (their own layer, drawn in the page) hold their places first: no region name is drawn over one
-    if (plabelsG && map.hasLayer(plabelsG)) { const cr = map.getContainer().getBoundingClientRect(); document.querySelectorAll(".gm-plabel").forEach((el) => { if (el.style.visibility === "hidden") return; const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }); }
+    // the open panels (the index, the layers, a selection, the top bar's controls): a name under one is a name nobody reads, so none is placed there
+    const hardB = panelBoxes(); for (const b of hardB) boxes.push(b);   // hardB: what no name may cover in any step (the panels, the power names themselves)
+    // ...with a margin round each power name, so a region's name never runs on from it as one phrase (2026-12-09: "CORE WORLDS THE IMPERIUM" on one line)
+    if (plabelsG && map.hasLayer(plabelsG)) { const cr = map.getContainer().getBoundingClientRect(); document.querySelectorAll(".gm-plabel").forEach((el) => { if (el.style.visibility === "hidden") return; const r = el.getBoundingClientRect(); if (!r.width) return; const rb = (q) => [q.left - cr.left, q.top - cr.top, q.right - cr.left, q.bottom - cr.top]; const t = el.querySelector(".gm-pl-t"), s = el.querySelector("svg"); const tb = t ? rb(t.getBoundingClientRect()) : rb(r), sb = s ? rb(s.getBoundingClientRect()) : null; const whole = rb(r); boxes.push(whole, [tb[0] - PL_GAP_X, tb[1] - PL_GAP_Y, tb[2] + PL_GAP_X, tb[3] + PL_GAP_Y]); hardB.push(whole); }); }   // the whole name (emblem and words) is never covered; the margin on its words line's ends
     // the fleet and site markers are kept clear where a region name has a free place elsewhere (a soft rule: a power's name is the hard one; 2026-12-08,
     // the Colonies, Outer Rim and Expansion Region names were drawn under fleet badges): every place is tried clear of them first, then clear of the names only
-    const mboxes = []; { const cr = map.getContainer().getBoundingClientRect(); document.querySelectorAll(".gm-ico > *, path.leaflet-interactive:not(.gm-sector)").forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && (el.tagName !== "path" || (r.width <= 40 && r.height <= 40))) mboxes.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }); }
+    const mboxes = []; { const cr = map.getContainer().getBoundingClientRect(); document.querySelectorAll(".gm-ico > *, path.leaflet-interactive:not(.gm-sector)").forEach((el) => { const host = el.closest && el.closest(".leaflet-marker-icon"); if (host && host.style.visibility === "hidden") return; const r = el.getBoundingClientRect(); if (r.width && (el.tagName !== "path" || (r.width <= 40 && r.height <= 40))) mboxes.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }); }
     if (her && D.fog && D.fog.length) { const u = D.regions.find((r) => r.ur); if (u && u.lx != null) { const p = cp(u.lx, u.ly); text("Uncharted", p.x, p.y, { size: Math.max(12, Math.min(22, 12 + 4 * (Z + 1))), weight: 500, italic: true, col: "#94a3b8", align: "center", spacing: 4, upper: true, alpha: 0.85, force: true, hw: 4 }); } }
     // the worlds FIRST, then the region names over them (#4368, 2026-12-08: the dots drawn after the names crossed Colonies, Inner Rim, Mid Rim and the
     // Expansion Region at the opening view). Type is the top layer of a map (Imhof, "Positioning names on maps", The American Cartographer 2(2), 1975;
@@ -330,7 +394,7 @@
       for (const i of order) {
         const w = D.worlds[i], f = w[3], t = tierOf(f);
         if (w[1] < x0 || w[1] > x1 || w[2] < y0 || w[2] > y1) continue;
-        if (Z < DOT_Z[t] || (f & 1 && !ON.approx)) continue;
+        if (Z < DOT_Z[t] || (f & 1 && !ON.approx) || (Z < FAR && t === 0 && !farMark(f))) continue;
         const p = cp(w[1], w[2]), r = dotR(t), uc = urCol.get(i);
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.1, 0, 6.2832); ctx.fillStyle = "rgba(3,5,10,.85)"; ctx.fill();
         const col = uc ? uc.colour : f & 4 ? "#ffffff" : regionCol(w[5]);
@@ -349,7 +413,8 @@
     // a SMALL region's name (4 places or fewer inside it at most: the Deep Core has 3) may stand just outside it when no place inside is free (Imhof 1975: the name of an area too small to hold it is set beside it;
     // #4368, 2026-12-08 night: the Deep Core's name lay under a garrison marker at the opening view, its small region having no free place): after its own
     // places, the places a line above and below its label point, then beside it, in screen pixels
-    const rfs = Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), LN = rfs + 6, NEAR = [[0, -LN], [0, LN], [0, -2 * LN], [0, 2 * LN], [-60, -LN], [60, -LN], [-60, LN], [60, LN], [-110, LN], [110, LN], [-110, -LN], [110, -LN], [0, 3 * LN], [0, -3 * LN], [-60, 2 * LN], [60, 2 * LN], [-110, 2 * LN], [110, 2 * LN]];   // up to three lines and two name-halves away (2026-12-08: the live game's crowded core left the Deep Core no clear place within two lines)
+    const narrow = size.x < 760;   // a phone: the region names a step smaller and less spaced (330 px of galaxy holds nine of them)
+    const rfs = narrow ? Math.max(9.5, Math.min(16, 8.5 + 3.5 * (Z + 1.5))) : Math.max(11, Math.min(20, 10 + 4 * (Z + 1.5))), LN = rfs + 6, NEAR = [[0, -LN], [0, LN], [0, -2 * LN], [0, 2 * LN], [-60, -LN], [60, -LN], [-60, LN], [60, LN], [-110, LN], [110, LN], [-110, -LN], [110, -LN], [0, 3 * LN], [0, -3 * LN], [-60, 2 * LN], [60, 2 * LN], [-110, 2 * LN], [110, 2 * LN]];   // up to three lines and two name-halves away (2026-12-08: the live game's crowded core left the Deep Core no clear place within two lines)
     if (ON.rlabels && ra > 0.02) {
       // THE REGION NAMES PLACED AS A SET, THEN DRAWN (point-feature label placement with a repair step: Christensen, Marks and Shieber, ACM ToG 14(3), 1995 -
       // a greedy pass, then a label left without a clear place may move ONE placed neighbour to another of its candidates). Every region first takes its own
@@ -358,13 +423,16 @@
       // by one region's name, that region moves to another of its places if it has one clear (#4368, 2026-12-08 night: the Deep Core's name lay under a
       // garrison marker at the opening view, the Imperium's name above it and the Core Worlds' below); what is still unplaced keeps its own places clear of
       // the names only, as before
-      const O = { size: rfs, weight: 600, align: "center", spacing: 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, serif: true };
+      const O = { size: rfs, weight: 600, align: "center", spacing: narrow ? 1.6 : 3.2, upper: true, alpha: ra * 0.95, force: !(plabelsG && map.hasLayer(plabelsG)), hw: 4, serif: true, inside: true };
       const hitB = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+      const RG = 22;   // the clear margin between two region names (pixels), as round a power's name
+      const RGV = 7;   // and above and below (pixels)
+      const hitR = (a, b) => a[0] < b[2] + RG && a[2] + RG > b[0] && a[1] < b[3] + RGV && a[3] + RGV > b[1];
       const own = (r) => [[r.lx, r.ly], ...(r.c || [])];
       const near = (r, any = false) => { if (!any && (r.c || []).length > 4) return []; ctx.font = `600 ${rfs}px ${SERIF}`; const hw_ = (ctx.measureText(r.n.toUpperCase()).width + 3.2 * r.n.length) / 2 + 18; return [[-hw_, 0], [hw_, 0], [-hw_ / 2, 0], [hw_ / 2, 0], ...NEAR].map(([dx, dy]) => [r.lx, r.ly, dx, dy]); };
       const chosen = new Map();
       const taken = (except) => [...chosen].filter(([q]) => q !== except).map(([, c]) => c[2]);
-      const tryAt = (r, places, softs, extra) => { for (const soft of softs) for (const [lx, ly, ox = 0, oy = 0] of places) { const p = cp(lx, ly), x = p.x + ox, y = p.y + oy; const bx = text(r.n, x, y, { ...O, avoid: soft, dry: true }); if (bx && !extra.some((o) => hitB(bx, o))) return [x, y, bx]; } return null; };
+      const tryAt = (r, places, softs, extra) => { for (const soft of softs) for (const [lx, ly, ox = 0, oy = 0] of places) { const p = cp(lx, ly), x = p.x + ox, y = p.y + oy; const bx = text(r.n, x, y, { ...O, avoid: soft, dry: true }); if (bx && !extra.some((o) => hitR(bx, o))) return [x, y, bx]; } return null; };
       const regs = [...D.regions].filter((r) => r.lx != null && !(her && r.ur)).sort((a, b) => (a.c || []).length - (b.c || []).length);
       const SOFT = [mboxes.concat(sboxes), mboxes], left = [];
       for (const r of regs) { const c = tryAt(r, own(r), SOFT, taken(null)); if (c) chosen.set(r, c); else left.push(r); }   // (a small region's places beside it tried here first pushed the Core Worlds' name under a marker: measured, taken back)
@@ -380,10 +448,33 @@
         }
         if (c) chosen.set(r, c);
       }
-      // still unplaced: the place clear of the names that covers the FEWEST markers (a placement cost, as Christensen, Marks and Shieber score candidates;
-      // seen 2026-12-08 on the live game's out-of-game copy, more garrisons in the core: the first place clear of names was under the garrison star)
-      for (const r of regs) if (!chosen.has(r)) { let best = null, bn = Infinity; for (const pl of [...own(r), ...near(r, true)]) { const c = tryAt(r, [pl], [null], taken(null)); if (!c) continue; const n = mboxes.filter((o) => hitB(c[2], o)).length * 10 + sboxes.filter((o) => hitB(c[2], o)).length; if (n < bn) { bn = n; best = c; } if (!n) break; } if (best) chosen.set(r, best); }
-      for (const [r, [x, y]] of chosen) if (text(r.n, x, y, { ...O, col: RING[r.n] || "#e2e8f0", cat: "rl", force: true })) (cnt.rn ||= []).push(r.n);
+      // still unplaced: THE FALLBACK IN TIERS OF COST (a placement cost, as Christensen, Marks and Shieber score candidates; a name under a marker the dearest:
+      // seen 2026-12-08, the first place clear of names was under the garrison star). Every place of the region is tried at full size clear of the names
+      // and their margins, then a size smaller (0.8), then a size smaller with the margins given up (never the names, the panels or another region's name);
+      // the first place with no marker over it wins; with none, the place under the fewest - and on a phone none (a name half under a star is not read)
+      const small = { ...O, size: Math.max(10, Math.round(rfs * 0.8)), spacing: narrow ? 1.2 : 2.4 };
+      // DEEP INTERIOR POINTS of a region (computed once, in grid units): a half-square lattice over its large pieces, a point kept where it and its four
+      // neighbours a third of a square away all lie inside (so the name's middle is well inside, not on the rim), nearest its label point first, at most 40
+      // (2026-12-09: the Core Worlds' name fell back to a place beside the Unknown Regions' boxes, outside its own ring)
+      const interior = (r) => {
+        if (r._in) return r._in;
+        const rings = r.rings.filter((q) => ringArea(q) >= 0.5).map((q) => { const a = []; for (let i = 0; i < q.length; i += 2) a.push([q[i] * CS, q[i + 1] * CS]); return a; });
+        const inside = (x, y) => { let n = false; for (const q of rings) for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const [xi, yi] = q[i], [xj, yj] = q[j]; if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) n = !n; } return n; };
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of rings) for (const [x, y] of q) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        const out = []; const d = 0.33;
+        for (let y = Math.ceil(y0 * 2) / 2; y <= y1; y += 0.5) for (let x = Math.ceil(x0 * 2) / 2; x <= x1; x += 0.5) if (inside(x, y) && inside(x + d, y) && inside(x - d, y) && inside(x, y + d) && inside(x, y - d)) out.push([x, y]);
+        out.sort((a, b) => Math.hypot(a[0] - r.lx, a[1] - r.ly) - Math.hypot(b[0] - r.lx, b[1] - r.ly));
+        return (r._in = out.slice(0, 40));
+      };
+      const markN = (bx) => mboxes.filter((o) => hitB(bx, o)).length * 10 + sboxes.filter((o) => hitB(bx, o)).length;
+      for (const r of regs) if (!chosen.has(r)) {
+        const places = [...own(r), ...interior(r), ...near(r, true)].map(([lx, ly, ox = 0, oy = 0]) => { const p = cp(lx, ly); return [p.x + ox, p.y + oy]; });
+        const tries = [(x, y) => text(r.n, x, y, { ...O, dry: true }), (x, y) => text(r.n, x, y, { ...small, dry: true }), (x, y) => { const bx = text(r.n, x, y, { ...small, dry: true, force: true }); return bx && !hardB.some((o) => hitB(bx, o)) ? bx : null; }];
+        let best = null, bn = Infinity;
+        tiers: for (let ti = 0; ti < tries.length; ti++) for (const [x, y] of places) { const bx = tries[ti](x, y); if (!bx || taken(null).some((o) => (ti === 2 ? hitB : hitR)(bx, o))) continue;   /* the last tier gives up the margin between two region names too */ const n = markN(bx); if (narrow && n >= 10) continue; if (n < bn) { bn = n; best = [x, y, bx, ti > 0]; } if (!n) break tiers; }
+        if (best) chosen.set(r, best);
+      }
+      for (const [r, [x, y, , sm]] of chosen) if (text(r.n, x, y, { ...(sm ? small : O), col: RING[r.n] || "#e2e8f0", cat: "rl", force: true })) (cnt.rn ||= []).push(r.n);
     }
     cnt.seq.push("rl");
     if (ON.worlds) {
@@ -409,16 +500,22 @@
       if (ON.wlabels) for (const [i, p, r, t] of drawn) {
         if (Z < LAB_Z[t] && i !== selW && i !== hover) continue;
         const w = D.worlds[i], f = w[3], big = t === 0;
-        const ok = text(w[0], p.x + r + 4, p.y + 4, { size: big ? Math.min(15, 11.5 + 0.5 * Z) : Math.min(13.5, 10 + 0.45 * Z), weight: big ? 600 : 500, col: f & 4 ? "#ffd1e3" : f & 1 ? "#cbd5e1" : "#f1f5f9", alpha: f & 1 ? 0.85 : 1, force: i === selW || i === hover, cat: "wl" })
-          || text(w[0], p.x - r - 4, p.y + 4, { size: big ? Math.min(15, 11.5 + 0.5 * Z) : Math.min(13.5, 10 + 0.45 * Z), weight: big ? 600 : 500, col: f & 4 ? "#ffd1e3" : "#f1f5f9", align: "right", alpha: f & 1 ? 0.85 : 1, cat: "wl" });
-        if (!ok && Z >= 5.5) text(w[0], p.x, p.y - r - 5, { size: 11, col: "#e2e8f0", align: "center" });
+        const ok = text(w[0], p.x + r + 4, p.y + 4, { size: big ? Math.min(15, 11.5 + 0.5 * Z) : Math.min(13.5, 10 + 0.45 * Z), weight: big ? 600 : 500, col: f & 4 ? "#ffd1e3" : f & 1 ? "#cbd5e1" : "#f1f5f9", alpha: f & 1 ? 0.85 : 1, force: i === selW || i === hover, cat: "wl", avoid: mboxes })
+          || text(w[0], p.x - r - 4, p.y + 4, { size: big ? Math.min(15, 11.5 + 0.5 * Z) : Math.min(13.5, 10 + 0.45 * Z), weight: big ? 600 : 500, col: f & 4 ? "#ffd1e3" : "#f1f5f9", align: "right", alpha: f & 1 ? 0.85 : 1, cat: "wl", avoid: mboxes });   // a world's name kept off the markers (2026-12-09: "Coruscant" under its garrison's symbol)
+        // right and left taken (a marker, a name): above, then below, clear of the markers too - a marked world's name is never simply dropped for a
+        // symbol beside it (2026-12-09: "Coruscant" went when its garrison's symbol took the right and the left); past 5.5 above, forced, as before
+        const fsz = big ? Math.min(15, 11.5 + 0.5 * Z) : Math.min(13.5, 10 + 0.45 * Z), wcol = f & 4 ? "#ffd1e3" : "#f1f5f9";
+        const ok2 = ok || (t <= 1 && (text(w[0], p.x, p.y - r - 14, { size: fsz, weight: big ? 600 : 500, col: wcol, align: "center", cat: "wl", avoid: mboxes }) || text(w[0], p.x, p.y + r + fsz + 12, { size: fsz, weight: big ? 600 : 500, col: wcol, align: "center", cat: "wl", avoid: mboxes })));
+        if (!ok2 && Z >= 5.5) text(w[0], p.x, p.y - r - 5, { size: 11, col: "#e2e8f0", align: "center" });
       }
     }
     // the grid's letters and numbers on the edges of the view (they stay in sight, as on the official interactive map)
     if (ON.grid) {
       ctx.font = `600 13px ${FONT}`;
-      for (let i = 0; i < W; i++) { const p = cp(i + 0.5, 0); if (p.x < 30 || p.x > size.x - 30) continue; const L_ = String.fromCharCode(67 + i); text(L_, p.x, 70, { size: 14, weight: 600, col: "#93c5fd", align: "center", force: true, alpha: 0.9, cat: "grid" }); text(L_, p.x, size.y - 38, { size: 14, weight: 600, col: "#93c5fd", align: "center", force: true, alpha: 0.9 }); }
-      for (let j = 0; j < H; j++) { const p = cp(0, j + 0.5); if (p.y < 70 || p.y > size.y - 50) continue; text(String(j), 10, p.y + 5, { size: 14, weight: 600, col: "#93c5fd", force: true, alpha: 0.9 }); }
+      for (let i = 0; i < W; i++) { const p = cp(i + 0.5, 0); if (p.x < 30 || p.x > size.x - 30) continue; const L_ = String.fromCharCode(67 + i); text(L_, p.x, 70, { size: 14, weight: 600, col: "#93c5fd", align: "center", force: true, alpha: 0.9, cat: "grid" }); if (size.x >= 760) text(L_, p.x, size.y - 38, { size: 14, weight: 600, col: "#93c5fd", align: "center", force: true, alpha: 0.9 }); }
+      // #6671 (PHONE-LIB 2026-12-11): a row's number stands just right of any panel that covers the left edge at its height, never under it
+      const pbx = panelBoxes();
+      for (let j = 0; j < H; j++) { const p = cp(0, j + 0.5); if (p.y < 70 || p.y > size.y - 50) continue; let lx = 10; for (const b of pbx) if (b[0] < lx + 20 && b[2] > lx && p.y + 5 > b[1] && p.y - 12 < b[3]) lx = b[2] + 6; if (lx > size.x / 2) continue; text(String(j), lx, p.y + 5, { size: 14, weight: 600, col: "#93c5fd", force: true, alpha: 0.9 }); }
     }
   }).addTo(map);
 
@@ -453,7 +550,7 @@
     const fl = fleetsIn((x, y) => Math.hypot(x - w[1], y - w[2]) < 0.12);
     const lanes = D.lanes.map((l, li) => [l, li]).filter(([l]) => l.stops.includes(i));
     const uc = urCol.get(i);
-    open(`<div class="kind">${w[3] & 8 ? "Seat of power" : w[3] & 16 ? "Shipyard world" : w[3] & 32 ? "Station" : w[3] & 64 ? "Feature" : "World"}</div><h2>${esc(w[0])}</h2><dl><dt>Square</dt><dd>${esc(w[7] || sqName(w[1], w[2]))}</dd><dt>Sector</dt><dd>${s ? `<span class="go" data-s="${si}">${esc(s.n || "a sector")}</span>` : esc(w[9] || "-")}</dd><dt>Region</dt><dd>${esc(w[5] >= 0 ? D.regions[w[5]].n : "-")}</dd><dt>Held by</dt><dd>${uc ? `<i class="sw" style="background:${uc.colour}"></i> ${esc(uc.n)}` : s ? holderLine(s.h) + ' <span class="dim">(the sector\'s)</span>' : '<span class="dim">-</span>'}${w[10] ? `<br>the world itself: ${esc(w[10])}` : ""}</dd>${w[8] ? `<dt>Of note</dt><dd>${esc(w[8])}</dd>` : ""}<dt>Position</dt><dd>${w[3] & 1 ? `<span class="dim">set in its square: the table gives no fine position (DERIVED placing)</span>` : `x ${w[1].toFixed(2)}, y ${w[2].toFixed(2)} <span class="dim">(SWGalacticMap)</span>`}</dd>${w[3] & 4 ? `<dt>Her record</dt><dd class="her">she knows this world</dd>` : ""}</dl>`
+    open(`<div class="kind">${w[3] & 8 ? "Seat of power" : w[3] & 16 ? "Shipyard world" : w[3] & 32 ? "Station" : w[3] & 64 ? "Feature" : "World"}</div><h2>${esc(w[0])}</h2><dl><dt>Square</dt><dd>${esc(w[7] || sqName(w[1], w[2]))}</dd><dt>Sector</dt><dd>${s ? `<span class="go" data-s="${si}">${esc(s.n || "a sector")}</span>` : esc(w[9] || "-")}</dd><dt>Region</dt><dd>${esc(w[5] >= 0 ? D.regions[w[5]].n : "-")}</dd><dt>Held by</dt><dd>${uc ? `<i class="sw" style="background:${uc.colour}"></i> ${esc(uc.n)}` : typeof w[11] === "number" && w[11] >= 0 ? holderLine(w[11]) + ' <span class="dim">(its own row of the sector truth)</span>' : w[11] === -2 ? '<span class="dim">no one: open ground on the record (its own row of the sector truth names no holder, or it has no row; ROW FIX-UR2)</span>' : s ? holderLine(s.h) + ' <span class="dim">(the sector\'s)</span>' : '<span class="dim">-</span>'}${w[10] ? `<br>the world itself: ${esc(w[10])}` : ""}</dd>${w[8] ? `<dt>Of note</dt><dd>${esc(w[8])}</dd>` : ""}<dt>Position</dt><dd>${w[3] & 1 ? `<span class="dim">set in its square: the table gives no fine position (DERIVED placing)</span>` : `x ${w[1].toFixed(2)}, y ${w[2].toFixed(2)} <span class="dim">(SWGalacticMap)</span>`}</dd>${w[3] & 4 ? `<dt>Her record</dt><dd class="her">she knows this world</dd>` : ""}</dl>`
       + (fl.length ? `<h4>Ships here (${fl.length})</h4><ul>${fl.map(fleetLi).join("")}</ul>` : "")
       + (lanes.length ? `<h4>Lanes (${lanes.length})</h4><ul>${lanes.map(([l, li]) => `<li><span class="go" data-l="${li}">${esc(l.n)}</span> <span class="dim">${esc(l.c)}</span></li>`).join("")}</ul>` : "")
       + libLink(w[6] || null));
@@ -493,15 +590,42 @@
   plabelsG = L.layerGroup();
   for (const l of D.labels || []) {
     const x = D.holders[l.h], col = x && x.rc && relOn(relOfHolder(x)) ? x.rc : x ? x.colour : "#e2e8f0";
-    const html = '<div class="gm-plabel" data-h="' + l.h + '"><svg width="30" height="30" viewBox="-12 -12 24 24" style="color:' + (x && x.her ? "#ffd0da" : "#f1f5f9") + '">' + (D.emblems[l.emblem] || "") + "</svg><span>" + esc(String(l.n).toUpperCase()) + "</span>" + (!l.seat && l.at ? "<small>(" + esc(l.at) + ")</small>" : "") + "</div>";
-    const mm = mk(l.x, l.y, L.divIcon({ html, className: "gm-plabel-wrap", iconSize: [0, 0], iconAnchor: [0, 0] }), "<b>" + esc(l.full || l.n) + "</b>" + (l.at ? "<br>" + esc(l.at) : "") + (x && x.rel && D.rel.all.find((g) => g.key === x.rel) ? "<br>" + esc(D.rel.all.find((g) => g.key === x.rel).name) : ""), null, plabelsG, -300); mm._lsize = l.size;
+    // the emblem, then the name (in its own box, so the declutter can set the name above, below or beside the emblem without moving the emblem off its seat)
+    const html = '<div class="gm-plabel at-b" data-h="' + l.h + '"><svg width="30" height="30" viewBox="-12 -12 24 24" style="color:' + (x && x.her ? "#ffd0da" : "#f1f5f9") + '">' + (D.emblems[l.emblem] || "") + '</svg><div class="gm-pl-t"><span>' + esc(String(l.n).toUpperCase()) + "</span>" + (!l.seat && l.at ? "<small>(" + esc(l.at) + ")</small>" : "") + "</div></div>";
+    // a power on its seat: its emblem stands for the seat, so the seat's own star under it is put away while the name shows (one symbol a place) and the
+    // name opens the seat world's panel as the star would (the world of the seat: the one drawn at the label's own point)
+    const seatW = l.seat ? D.worlds.findIndex((w) => Math.abs(w[1] - l.x) < 1e-3 && Math.abs(w[2] - l.y) < 1e-3) : -1;
+    const mm = mk(l.x, l.y, L.divIcon({ html, className: "gm-plabel-wrap", iconSize: [0, 0], iconAnchor: [0, 0] }), "<b>" + esc(l.full || l.n) + "</b>" + (l.at ? "<br>" + esc(l.at) : "") + (x && x.rel && D.rel.all.find((g) => g.key === x.rel) ? "<br>" + esc(D.rel.all.find((g) => g.key === x.rel).name) : ""), seatW >= 0 ? () => showWorld(seatW) : null, plabelsG, -300); mm._lsize = l.size; mm._seatKey = seatW >= 0 ? `${D.worlds[seatW][1]},${D.worlds[seatW][2]}` : null;
   }
   const ZMAX = { plabels: 2.25 };
-  // the power labels declutter: the largest power first; a label whose box overlaps one placed before it is hidden at this zoom (it may show nearer in)
+  // THE POWER NAMES PLACED (point-feature label placement: the name takes the first of its candidate places that is clear - below its emblem, above it,
+  // right of it, left of it - Imhof 1975, "Positioning names on maps"; Christensen, Marks and Shieber 1995): clear of the names placed before it (the
+  // largest power first), of the markers (a fleet, a garrison, a site, a front: 2026-12-09, "BENATHY KINGDOM" had a site's diamond in the middle of its
+  // words) and of the open panels. The emblem never moves (it stands on its seat: P9). No clear place clear of markers: the first clear of the names and the
+  // panels; none of those either: the name is hidden at this zoom (it shows nearer in).
+  const POS = ["at-b", "at-t", "at-r", "at-l", "at-br", "at-bl", "at-tr", "at-tl"];
+  const hitBox = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   const declutter = () => {
-    if (!map.hasLayer(plabelsG)) return; const boxes = [];
+    if (!map.hasLayer(plabelsG)) return; const placed = [], pan = panelBoxes(), cr = map.getContainer().getBoundingClientRect();
+    const rel = (r) => [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top];
     const ms = []; plabelsG.eachLayer((m) => ms.push(m)); ms.sort((a, b) => (b.options.zIndexOffset || 0) - (a.options.zIndexOffset || 0) || (b._lsize || 0) - (a._lsize || 0));
-    for (const m of ms) { const el = m.getElement && m.getElement(); const inner = el && el.querySelector(".gm-plabel"); if (!inner) continue; inner.style.visibility = "visible"; const r = inner.getBoundingClientRect(); const bx = [r.left, r.top, r.right, r.bottom]; if (boxes.some((o) => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])) inner.style.visibility = "hidden"; else boxes.push(bx); }
+    // the seat stars come back first (a name hidden this time no longer stands for its seat), then the markers are read
+    const seatOf = new Map(); iconsG.seats.eachLayer((s) => { const p = s.getLatLng(); seatOf.set(`${p.lng},${p.lat}`, s); const e = s.getElement && s.getElement(); if (e) e.style.visibility = ""; });
+    const marks = []; document.querySelectorAll(".leaflet-marker-icon.gm-ico").forEach((e) => { if (e.style.visibility === "hidden") return; const k = e.firstElementChild || e; const r = k.getBoundingClientRect(); if (r.width) marks.push({ e, b: rel(r) }); });
+    const view = map.getSize();
+    for (const m of ms) {
+      const el = m.getElement && m.getElement(); const inner = el && el.querySelector(".gm-plabel"); if (!inner) continue; inner.style.visibility = "visible";
+      const own = m._seatKey ? seatOf.get(m._seatKey) : null, ownEl = own && own.getElement ? own.getElement() : null;
+      const others = marks.filter((x) => x.e !== ownEl).map((x) => x.b);
+      const at = (p) => { POS.forEach((c) => inner.classList.toggle(c, c === p)); const t = inner.querySelector(".gm-pl-t").getBoundingClientRect(), s = inner.querySelector("svg").getBoundingClientRect(); return { t: rel(t), s: rel(s) }; };
+      const inView = (b) => b[0] >= EDGE.l && b[1] >= EDGE.t && b[2] <= view.x - EDGE.r && b[3] <= view.y - EDGE.b;
+      let pick = null, cost = Infinity;
+      for (const p of POS) { const g = at(p); if (!inView(g.t) || placed.some((o) => hitBox(g.t, o) || hitBox(g.s, o)) || pan.some((o) => hitBox(g.t, o))) continue; const n = others.filter((o) => hitBox(g.t, o)).length; if (n < cost) { cost = n; pick = { p, g }; } if (!n) break; }
+      if (!pick || cost > 0) { at("at-b"); inner.style.visibility = "hidden"; continue; }   // never a name under a marker: it shows nearer in (2026-12-09)
+      at(pick.p); placed.push(pick.g.t, pick.g.s);
+      if (ownEl) ownEl.style.visibility = "hidden";   // the emblem is the seat's symbol now
+    }
+    window.GM.plabelPlaced = placed.length / 2;
   };
   map.on("zoomend moveend", () => setTimeout(() => { declutter(); worldsLayer.redraw(); }, 0));
   const LAYERS = {
@@ -510,21 +634,25 @@
     pborders: pbordersG, plabels: plabelsG, seats: iconsG.seats, yards: iconsG.yards, stations: iconsG.stations, features: iconsG.features, tangle: tangleG, urareas: iconsG.urareas, charted: chartedG, findables: iconsG.findables, urpowers: null,
   };
   // the icon kinds come in at a zoom where they do not crowd (the seats always)
-  const ZMIN = { yards: 0.25, stations: 2, garrisons: -1.5, fleets: -1.5, fronts: -1.5, features: 0.5, urareas: 0.5, findables: -1.5, seats: -1.5 };
+  const ZMIN = { yards: 0.25, stations: 2, garrisons: FAR, fleets: -1.5, fronts: -1.5, features: 0.5, urareas: 0.5, findables: FAR, seats: -1.5 };   // garrisons and sites past FAR (2026-12-09)
   const apply = () => {
+    sizeFronts();
     for (const [k, lay] of Object.entries(LAYERS)) { if (!lay) continue; const want = ON[k] && (ZMIN[k] == null || z() >= ZMIN[k]) && (ZMAX[k] == null || z() <= ZMAX[k]); if (want && !map.hasLayer(lay)) lay.addTo(map); else if (!want && map.hasLayer(lay)) map.removeLayer(lay); }
     if (art) art.setOpacity(ST.art);
     renderFleets();
     restyleSectors(); worldsLayer.redraw(); save();
   };
+  const farClass = () => map.getContainer().classList.toggle("gm-far", z() < FAR);
+  map.on("zoomend", farClass); farClass();
   map.on("zoomend", apply); map.on("zoom", () => { if (art && map.hasLayer(art)) art.setOpacity(ST.art); });
   const lp = document.getElementById("gm-layers"), lb = document.getElementById("gm-layers-btn");
-  lb.onclick = () => { lp.hidden = !lp.hidden; lb.setAttribute("aria-expanded", String(!lp.hidden)); };
-  if (window.innerWidth < 760) { lp.hidden = true; lb.setAttribute("aria-expanded", "false"); }
+  const setLayersOpen = (open) => { lp.hidden = !open; lb.setAttribute("aria-expanded", String(open)); document.body.classList.toggle("gm-layers-open", open); ST.layersOpen = open; };
+  lb.onclick = () => { setLayersOpen(lp.hidden); save(); setTimeout(() => { declutter(); worldsLayer.redraw(); }, 0); };
+  setLayersOpen(ST.layersOpen && window.innerWidth >= 760);   // folded at the start unless it was left open (never open at the start on a phone)
   const cb = (k, label, sw = "") => `<label><input type="checkbox" data-k="${k}"${ON[k] ? " checked" : ""}> ${label}${sw}</label>`;
   const lineSw = (c, dash) => `<svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="6" opacity=".2"/><line x1="1" y1="5" x2="25" y2="5" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>`;
   const nLanes = (g) => D.lanes.filter((l) => laneGroup(l) === g).length;
-  lp.innerHTML = `<h3>The galaxy art</h3>${D.base ? cb("art", "Galaxy art") + `<div class="slider">opacity <input id="gm-art-op" type="range" min="0" max="1" step="0.05" value="${ST.art}" aria-label="Galaxy art opacity"><output id="gm-art-v">${Math.round(ST.art * 100)}%</output></div>` : `<p class="gm-note">${D.public ? esc(D.public.art) : "No galaxy art could be read."}</p>`}
+  lp.innerHTML = `<h3>The galaxy art</h3>${ARTS.own || ARTS.dk ? cb("art", "Galaxy art") + (ARTS.own && ARTS.dk ? `<div class="gm-artpick"><label><input type="radio" name="gm-art" value="own"${ST.which === "own" ? " checked" : ""}> the map's own</label><label><input type="radio" name="gm-art" value="dk"${ST.which === "dk" ? " checked" : ""}> the DK poster</label></div>` : "") + `<div class="slider">opacity <input id="gm-art-op" type="range" min="0" max="1" step="0.05" value="${ST.art}" aria-label="Galaxy art opacity"><output id="gm-art-v">${Math.round(ST.art * 100)}%</output></div>` : `<p class="gm-note">${D.public ? esc(D.public.art) : "No galaxy art could be read."}</p>`}
     ${cb("terr", "Territory colours")}<div class="slider">opacity <input id="gm-terr-op" type="range" min="0" max="0.9" step="0.05" value="${ST.terr}" aria-label="Territory opacity"><output id="gm-terr-v">${Math.round(ST.terr * 100)}%</output></div>
     ${D.rel.groups.length ? '<h3>Show her relations</h3><p class="gm-note">The map is the galaxy, each power in its own colour. Switch a group on to draw its powers in the group\'s colour.</p>' + D.rel.groups.filter((g) => g.key !== "unknown").map((g) => '<label><input type="checkbox" data-rel="' + g.key + '"' + (ST.rel.has(g.key) ? " checked" : "") + '> <i class="sw" style="display:inline-block;width:12px;height:12px;background:' + g.colour + ';vertical-align:-1px;margin:0 4px"></i> ' + esc(g.name) + "</label>").join("") + '<label><input type="checkbox" data-rel="*"' + (D.rel.groups.every((g) => g.key === "unknown" || ST.rel.has(g.key)) ? " checked" : "") + '> all of them (the Galactic Index)</label>' : ""}
     <h3>The map</h3>${cb("pborders", "Power borders")}${cb("plabels", "Power names and emblems")}${cb("regions", "Regions")}${cb("sectors", "Sector outlines")}${cb("grid", "Grid squares")}${cb("rlabels", "Region names")}${cb("slabels", "Sector names")}
@@ -536,15 +664,17 @@
     ${!her ? `<h3>Out of game</h3>${cb("findables", `Findable sites <span class="dim">${(D.findables || []).length}</span>`)}` : ""}
     <h3>Who holds what</h3><div class="gm-legend">${D.holders.map((x, i) => [x, i]).sort((a, b) => (b[0].her ? 1 : 0) - (a[0].her ? 1 : 0) || b[0].n - a[0].n).map(([x, i]) => `<i class="sw" style="${swatchCss(i)}"></i><span>${esc(x.name)}${x.her ? ' <span style="color:#f9a8d4">(her side)</span>' : ""}</span><span class="n">${x.n}</span>`).join("")}<i class="sw" style="background:${UNHELD}"></i><span>${her ? "open ground, or no holder she knows of" : "no holder readable"}</span><span class="n"></span>${her ? `<i class="sw" style="background:#05070d"></i><span>uncharted (the Unknown Regions beyond her survey)</span><span class="n"></span>` : ""}</div>
     ${!her && D.urPowers.length ? `<h3>Unknown Regions powers</h3><div class="gm-legend">${D.urPowers.map((p) => `<i class="sw" style="background:${p.colour}"></i><span>${esc(p.n)}</span><span class="n">${p.seat ? esc(p.seat) : ""}</span>`).join("")}</div>` : ""}
-    <h3>Symbols</h3><div class="gm-keys">${ICO.seat()}<span>a capital, a power's seat</span>${ICO.yard()}<span>shipyards</span>${ICO.station()}<span>a station or outpost</span>${ICO.fleet("#ff4f9a")}<span>her fleet (the number: its ships)</span>${ICO.fleet("#77aadd")}<span>another power's fleet</span>${ICO.garrison("#fcd34d")}<span>her garrison (red: short)</span>${ICO.frontKey()}<span>a front: a strike or raid under way</span>${!her ? `${ICO.find()}<span>a findable site</span>` : ""}${ICO.feature()}<span>a nebula or anomaly</span>
-      <svg width="22" height="14"><circle cx="11" cy="7" r="4" fill="#fbbf24" stroke="#000"/></svg><span>a world (coloured by its region's ring)</span><svg width="22" height="14"><circle cx="11" cy="7" r="3.5" fill="none" stroke="#cbd5e1"/></svg><span>a world set in its square (no fine position)</span><svg width="22" height="14"><circle cx="11" cy="7" r="3.5" fill="#fff"/><circle cx="11" cy="7" r="6" fill="none" stroke="#ff4f9a"/></svg><span>a world on her record</span>
+    <h3>Places</h3><div class="gm-keys">${ICO.seat()}<span>a capital, a power's seat (a power's emblem stands in its place where its name is shown)</span>${ICO.yard()}<span>shipyards</span>${ICO.station()}<span>a station or outpost</span>${D.side ? `${ICO.inst("crest")}<span>her installation</span>` : ""}${!her ? `${ICO.find()}<span>a findable site</span>` : ""}${ICO.feature()}<span>a nebula or anomaly</span></div>
+    <h3>Forces</h3><p class="gm-note" style="margin:0 0 4px">The frame says whose, as on a military map (NATO APP-6): its shape and colour, so it reads without colour too.</p><div class="gm-keys">${ICO.fleet("friend")}<span>a fleet of her side or her allies (the number: its ships)</span>${ICO.fleet("hostile")}<span>a fleet at war with her</span>${ICO.fleet("neutral")}<span>another power's fleet (not at war with her)</span>${ICO.fleet("unknown")}<span>a fleet of a power not known</span>${ICO.garrison(false)}<span>her garrison</span>${ICO.garrison(true)}<span>her garrison short of men (the red bar)</span>${ICO.frontKey()}<span>a front: a strike or raid under way</span></div>
+    <h3>Worlds and lines</h3><div class="gm-keys"><svg width="22" height="14"><circle cx="11" cy="7" r="4" fill="#fbbf24" stroke="#000"/></svg><span>a world (coloured by its region's ring)</span><svg width="22" height="14"><circle cx="11" cy="7" r="3.5" fill="none" stroke="#cbd5e1"/></svg><span>a world set in its square (no fine position)</span><svg width="22" height="14"><circle cx="11" cy="7" r="3.5" fill="#fff"/><circle cx="11" cy="7" r="6" fill="none" stroke="#ff4f9a"/></svg><span>a world on her record</span>
       ${D.side || !her ? `<svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#fcd34d" stroke-width="2"/></svg><span>her ground</span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="4 3"/></svg><span>sworn to her</span><svg width="22" height="12"><line x1="1" y1="6" x2="21" y2="6" stroke="#f87171" stroke-width="1.6" stroke-dasharray="6 4"/></svg><span>a sector on her border</span>` : ""}</div>
-    <p class="gm-note">${esc(D.notes.names)} ${esc(D.notes.approx)} ${esc(D.notes.shapes)}${D.base ? ` The art: ${esc(D.base.name)} (${esc(D.base.credit)}), laid on the grid by an affine fit on ${D.base.residuals.filter((r) => r.used).length} worlds read off it (mean miss ${D.base.rms_squares} of a square: the art and the table's positions disagree by that much).` : ""} The holders as the record stands at ${esc(D.when)}.${D.public ? ` <b>${esc(D.public.note)}</b>` : ""}</p>`;
+    <p class="gm-note">${esc(D.notes.names)} ${esc(D.notes.approx)} ${esc(D.notes.shapes)}${ST.which === "own" && ARTS.own ? ` The art: ${esc(ARTS.own.name)}, ${esc(ARTS.own.credit)}.` : ST.which === "dk" && D.base ? ` The art: ${esc(D.base.name)} (${esc(D.base.credit)}), laid on the grid by an affine fit on ${D.base.residuals.filter((r) => r.used).length} worlds read off it (mean miss ${D.base.rms_squares} of a square: the art and the table's positions disagree by that much).` : ""} The holders as the record stands at ${esc(D.when)}.${D.public ? ` <b>${esc(D.public.note)}</b>` : ""}</p>`;
   // a relation toggle (the Layers panel or the faction key): its group's powers in the group's colour; "*" all of them
   const setRel = (k, on) => { const keys = k === "*" ? D.rel.groups.map((g) => g.key).filter((x) => x !== "unknown") : [k]; for (const x of keys) on ? ST.rel.add(x) : ST.rel.delete(x); lp.querySelectorAll("input[data-rel]").forEach((c) => { c.checked = c.dataset.rel === "*" ? D.rel.groups.every((g) => g.key === "unknown" || ST.rel.has(g.key)) : ST.rel.has(c.dataset.rel); }); restyleSectors(); drawIndex(); if (typeof restyleLabels === "function") restyleLabels(); save(); };
   window.GM_setRel = setRel;
   lp.querySelectorAll("input[data-rel]").forEach((c) => c.addEventListener("change", () => setRel(c.dataset.rel, c.checked)));
   lp.querySelectorAll("input[type=checkbox][data-k]").forEach((c) => c.addEventListener("change", () => { ON[c.dataset.k] = c.checked; apply(); }));
+  lp.querySelectorAll("input[name=gm-art]").forEach((r) => r.addEventListener("change", () => { if (!r.checked || !ARTS[r.value]) return; if (art && map.hasLayer(art)) map.removeLayer(art); ST.which = r.value; art = new ArtLayer(ARTS[ST.which]); LAYERS.art = art; window.GM.art = art; apply(); }));
   const ao = document.getElementById("gm-art-op"); if (ao) ao.addEventListener("input", () => { ST.art = +ao.value; document.getElementById("gm-art-v").textContent = `${Math.round(ST.art * 100)}%`; if (art) art.setOpacity(ST.art); save(); });
   const to = document.getElementById("gm-terr-op"); to.addEventListener("input", () => { ST.terr = +to.value; document.getElementById("gm-terr-v").textContent = `${Math.round(ST.terr * 100)}%`; restyleSectors(); save(); });
 
@@ -552,6 +682,7 @@
   // strategic assets and her key objectives bottom left, a compass rose and a scale bar bottom right; each panel folds away (a <details>)
   const ix = document.getElementById("gm-index"), ixb = document.getElementById("gm-index-low");
   const emb = (k, c, w = 46) => '<svg width="' + w + '" height="' + w + '" viewBox="-12 -12 24 24" style="color:' + c + '">' + (D.emblems[k] || "") + "</svg>";
+  const boxOpen = (k) => (ST.boxes[k] ? " open" : "");   // folded at the start; as he left it after
   function drawIndex() {
     if (!ix) return; const C = D.cartouche || {};
     const groups = D.rel.groups || [];
@@ -559,16 +690,17 @@
     const relHtml = groups.map((g) => '<i class="sw" style="background:' + g.colour + ';' + (g.key !== "unknown" && !ST.rel.has(g.key) ? "opacity:.35;outline:1px dashed #94a3b8" : "") + '"></i><span class="gm-relrow" data-rel="' + g.key + '" style="cursor:' + (g.key === "unknown" ? "default" : "pointer") + '" title="' + esc((g.key === "unknown" ? "" : (ST.rel.has(g.key) ? "Shown: click to hide. " : "Click to show on the map. ")) + (g.powers || []).join("; ")) + '">' + esc(g.name) + '</span><span class="n">' + (g.n || "") + "</span>").join("");
     const keyHtml = D.holders.map((x, i) => [x, i]).sort((a, b) => b[0].n - a[0].n).slice(0, 14).map(([x, i]) => '<i class="sw" style="' + swatchCss(i) + '"></i><span>' + esc(x.name) + '</span><span class="n">' + x.n + "</span>").join("") + (D.holders.length > 14 ? '<span></span><span class="dim">and ' + (D.holders.length - 14) + " more (Layers)</span><span></span>" : "");
     ix.innerHTML = '<div class="gm-cart">' + emb(C.emblem || "crest", "#e5e7eb") + '<div><div class="t">' + esc(C.title || "GALACTIC INDEX") + '</div><div class="s">' + esc(C.subtitle || "") + '</div><div class="d">' + esc(C.date || "") + (C.after_endor != null ? " &bull; " + C.after_endor.toLocaleString() + " Days After Endor" : "") + "</div></div></div>"
-      + (groups.length ? '<details class="gm-box" open><summary>Faction key (click to show)</summary><div class="gm-legend">' + relHtml + "</div></details>" : "")
-      + '<details class="gm-box"' + (groups.length ? "" : " open") + '><summary>The powers</summary><div class="gm-legend">' + keyHtml + "</div></details>";
+      + (groups.length ? '<details class="gm-box" data-box="key"' + boxOpen("key") + '><summary>Faction key (click to show)</summary><div class="gm-legend">' + relHtml + "</div></details>" : "")
+      + '<details class="gm-box" data-box="powers"' + boxOpen("powers") + '><summary>The powers</summary><div class="gm-legend">' + keyHtml + "</div></details>";
     ix.querySelectorAll(".gm-relrow").forEach((el) => { if (el.dataset.rel !== "unknown") el.addEventListener("click", () => setRel(el.dataset.rel, !ST.rel.has(el.dataset.rel))); });
     if (!ixb) return; const A = D.assets || {};
     const cls = (A.classes || []).slice(0, 8);
-    ixb.innerHTML = (D.side ? '<details class="gm-box" open><summary>' + (C.subtitle && /^IMPERIAL/.test(C.subtitle) ? "Imperial strategic assets" : "Her strategic assets") + "</summary><ul>"
+    ixb.innerHTML = (D.side ? '<details class="gm-box" data-box="assets"' + boxOpen("assets") + '><summary>' + (C.subtitle && /^IMPERIAL/.test(C.subtitle) ? "Imperial strategic assets" : "Her strategic assets") + "</summary><ul>"
       + (A.installations || []).map((x, i) => '<li class="go" data-ia="' + i + '">' + ICO.inst(x.kind) + " <b>" + esc(x.n) + '</b> <span class="dim">' + esc(x.sq) + "</span></li>").join("")
-      + cls.map((c) => "<li>" + ICO.fleet("#ff4f9a") + " " + esc(c.cls) + ' <span class="dim">' + c.n.toLocaleString() + "</span></li>").join("")
-      + "<li>" + ICO.fleet("#ffd0da") + " " + (A.formations || 0) + " fleets, " + (A.task_forces || 0) + " task forces</li></ul></details>" : "")
-      + ((D.objectives || []).length ? '<details class="gm-box" open><summary>Key objectives</summary><ol>' + D.objectives.map((o) => "<li>" + esc(o.n) + "</li>").join("") + "</ol></details>" : "");
+      + cls.map((c) => "<li>" + ICO.fleet("friend", 16) + " " + esc(c.cls) + ' <span class="dim">' + c.n.toLocaleString() + "</span></li>").join("")
+      + "<li>" + ICO.fleet("friend", 16) + " " + (A.formations || 0) + " fleets, " + (A.task_forces || 0) + " task forces</li></ul></details>" : "")
+      + ((D.objectives || []).length ? '<details class="gm-box" data-box="objectives"' + boxOpen("objectives") + '><summary>Key objectives</summary><ol>' + D.objectives.map((o) => "<li>" + esc(o.n) + "</li>").join("") + "</ol></details>" : "");
+    for (const el of [ix, ixb]) el.querySelectorAll("details[data-box]").forEach((d) => d.addEventListener("toggle", () => { ST.boxes[d.dataset.box] = d.open; save(); setTimeout(() => { declutter(); worldsLayer.redraw(); }, 0); }));
     ixb.querySelectorAll("[data-ia]").forEach((li) => (li.onclick = () => { const x = A.installations[+li.dataset.ia]; map.flyTo(ll(x.x, x.y), Math.max(z(), 4), { duration: 0.8 }); }));
   }
   // the compass rose and the scale bar in light years, from the grid's own scale (one square is 5,000 light-years, as printed on the DK and Legends maps)
