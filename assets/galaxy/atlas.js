@@ -721,5 +721,6 @@
   if (art && ON.art) art.addTo(map);
   renderFleets(); apply(); foot(); drawIndex(); drawScale(); setTimeout(() => { declutter(); worldsLayer.redraw(); }, 0);   // redrawn after the declutter: a power name it hides no longer keeps a region name off the map
   window.GM.layerOn = (k) => (LAYERS[k] ? map.hasLayer(LAYERS[k]) : null); window.GM.LAYER_KEYS = Object.keys(LAYERS); window.GM.ZMIN = ZMIN; window.GM.ZMAX = ZMAX; window.GM.ST = ST; window.GM.restyle = restyleSectors;
+  window.GM.open = open; window.GM.esc = esc; window.GM.ll = ll; window.GM.R = R; window.GM.sqName = sqName;   // ROW LIB-WAR: warmodes.js draws the war's map modes on this map
   window.GM.ready = true; window.GM.showSector = showSector; window.GM.showWorld = showWorld; window.GM.showLane = showLane; window.GM.goWorld = goWorld; window.GM.goSector = goSector; window.GM.apply = apply; window.GM.art = art; window.GM.hitWorld = hitWorld; window.GM.sectorAt = sectorAt;
 })();
